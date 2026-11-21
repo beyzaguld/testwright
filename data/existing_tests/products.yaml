@@ -1,0 +1,12 @@
+ticket: TW-030
+tests:
+  - name: list products
+    criterion: AC1
+    category: happy_path
+    steps:
+      - {method: GET, path: /products, expect: {status: 200, items_contain: {name: Coffee beans}}}
+  - name: get one product
+    criterion: AC1
+    category: happy_path
+    steps:
+      - {method: GET, path: /products/1, expect: {status: 200, json: {name: Coffee beans, price: 12.5}}}

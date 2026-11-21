@@ -1,0 +1,159 @@
+openapi: 3.0.3
+info:
+  title: ShopAPI
+  version: 1.4.0
+  description: Demo shop backend used as the system under test for Testwright.
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  schemas:
+    Error:
+      type: object
+      properties:
+        detail: {type: string}
+    Product:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        price: {type: number}
+        stock: {type: integer}
+    NewProduct:
+      type: object
+      required: [name, price]
+      properties:
+        name: {type: string, minLength: 1, example: "Milk frother"}
+        price: {type: number, exclusiveMinimum: 0, example: 25.0}
+        stock: {type: integer, minimum: 0, example: 10}
+    CartItem:
+      type: object
+      required: [product_id, quantity]
+      properties:
+        product_id: {type: integer, example: 1}
+        quantity: {type: integer, minimum: 1, maximum: 10, example: 2}
+    Order:
+      type: object
+      properties:
+        id: {type: integer}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/CartItem'}
+        total: {type: number}
+        status: {type: string, enum: [placed, shipped, cancelled]}
+        discount_code: {type: string, nullable: true}
+paths:
+  /auth/login:
+    post:
+      summary: Log in and receive a bearer token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: {type: string, example: alice}
+                password: {type: string, example: alice-pass}
+      responses:
+        '200': {description: Token issued}
+        '401': {description: Invalid credentials}
+  /products:
+    get:
+      summary: List products, optionally filtered by maximum price (inclusive)
+      parameters:
+        - {name: max_price, in: query, required: false, schema: {type: number}}
+      responses:
+        '200': {description: Product list in field items}
+    post:
+      summary: Create a product (admin only)
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewProduct'}
+      responses:
+        '201': {description: Created product}
+        '401': {description: Not logged in}
+        '403': {description: Caller is not an admin}
+        '422': {description: Invalid product data}
+  /products/{product_id}:
+    get:
+      summary: Get one product
+      parameters:
+        - {name: product_id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200': {description: The product}
+        '404': {description: Product not found}
+  /cart:
+    get:
+      summary: Get the caller's cart
+      security: [{bearer: []}]
+      responses:
+        '200': {description: Cart items in field items}
+        '401': {description: Not logged in}
+  /cart/items:
+    post:
+      summary: Add a product to the cart (quantity 1 to 10)
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CartItem'}
+      responses:
+        '201': {description: Item added}
+        '401': {description: Not logged in}
+        '404': {description: Product not found}
+        '422': {description: Quantity out of range or wrong type}
+  /orders:
+    get:
+      summary: List the caller's orders; status=active hides cancelled orders
+      security: [{bearer: []}]
+      parameters:
+        - {name: status, in: query, required: false, schema: {type: string, enum: [active]}}
+      responses:
+        '200': {description: Orders in field items}
+        '401': {description: Not logged in}
+    post:
+      summary: Place an order from the cart, optionally with a discount code
+      security: [{bearer: []}]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                discount_code: {type: string, example: WELCOME10}
+      responses:
+        '201': {description: Order placed}
+        '400': {description: Cart is empty or discount expired}
+        '401': {description: Not logged in}
+        '404': {description: Discount code not found}
+  /orders/{order_id}:
+    get:
+      summary: Get one order (owner or admin only)
+      security: [{bearer: []}]
+      parameters:
+        - {name: order_id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200': {description: The order}
+        '401': {description: Not logged in}
+        '403': {description: Caller does not own the order}
+        '404': {description: Order not found}
+  /orders/{order_id}/cancel:
+    post:
+      summary: Cancel an order that has not shipped
+      security: [{bearer: []}]
+      parameters:
+        - {name: order_id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200': {description: Cancelled order}
+        '401': {description: Not logged in}
+        '403': {description: Caller does not own the order}
+        '404': {description: Order not found}
+        '409': {description: Order already shipped or cancelled}

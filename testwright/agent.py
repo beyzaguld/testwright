@@ -1,0 +1,789 @@
+r"""The Testwright agent graph (LangGraph).
+
+START -> gate -> router --new_feature/bug_fix/change_existing--> planner (ReAct) --Send--> workers --> assemble
+                       \--access_control--> rules (extract + deterministic matrix) ---------------> assemble
+                       \--no_test_needed--> close        \--human_review--> escalate
+assemble -> lint --blocking--> fix -> lint ... -> run (sandbox) -> critic
+critic --test_bug, iter<3--> fix      (Tier 1: fast grounded patch)
+critic --still failing--> reflect --lesson to memory, reset--> planner   (Tier 2: Reflexion, trials<3)
+critic --pass / product_bug--> outcome (tier-2 tools -> approval queue)
+"""
+from __future__ import annotations
+
+import json
+import operator
+import re
+from dataclasses import dataclass, field
+from typing import Annotated, Any, TypedDict
+
+import yaml
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import Send
+
+from . import prompts as P
+from .dsl import DSL_REFERENCE, Suite, TestCase, to_yaml
+from .hitl import ApprovalQueue
+from .linter import lint, lint_test
+from .llm import LLM, Backend, extract_json
+from .memory import EpisodicMemory, Lesson, Scratchpad
+from .sandbox import TestResult, run_suite
+from .spec import build_valid_payload, default_spec
+from .tools import PLANNER_TOOLS, TOOLS, ToolBox
+from .trace import BudgetExceeded, Event, Trace
+
+ROUTES = ("new_feature", "bug_fix", "change_existing", "access_control", "no_test_needed", "human_review")
+CATEGORIES = ("happy_path", "negative", "auth", "boundary", "scenario", "regression")
+TIERS = ("S", "M", "L")
+RESET = "__RESET__"
+
+SUBMIT_PLAN = {
+    "name": "submit_plan",
+    "description": "Submit the final test plan. Call once, after looking up what you need.",
+    "parameters": {
+        "type": "object",
+        "required": ["plan"],
+        "properties": {"plan": {"type": "array", "items": {
+            "type": "object",
+            "required": ["id", "criterion", "category", "endpoint", "goal", "expected_status"],
+            "properties": {
+                "id": {"type": "string", "description": "C1, C2, ..."},
+                "criterion": {"type": "string", "description": "acceptance criterion id, e.g. AC1"},
+                "category": {"type": "string", "enum": ["happy_path", "negative", "auth", "boundary", "scenario", "regression"]},
+                "endpoint": {"type": "string", "description": "METHOD /path exactly as in the spec"},
+                "goal": {"type": "string", "description": "what this test proves"},
+                "expected_status": {"type": "integer"},
+                "update_of": {"type": "string", "description": "name of an existing test this case updates (change_existing only)"},
+                "file": {"type": "string", "description": "file of that existing test"},
+            }}}},
+    },
+}
+
+
+def merge_cases(old: list, new: list) -> list:
+    """Reducer for worker fan-in: concurrent appends, plus an explicit reset between trials."""
+    if new and new[0] == RESET:
+        return list(new[1:])
+    return (old or []) + new
+
+
+class State(TypedDict, total=False):
+    ticket: dict
+    build_bugs: list[str]          # the build under test (eval injects planted bugs here)
+    before_fix_bugs: list[str]     # the previous build, for bug_fix reproduction checks
+    route: str
+    route_confidence: float
+    route_reason: str
+    model_tier: str
+    scratchpad: dict
+    context: str
+    plan: list[dict]
+    cases: Annotated[list, merge_cases]
+    replaced_tests: Annotated[list, merge_cases]  # previous versions of existing tests being updated
+    suite_yaml: str
+    lint_issues: list[str]
+    needs_approval: list[str]
+    results: list[dict]
+    verdicts: list[dict]
+    iteration: int
+    trial: int
+    blocked_hide_attempts: int
+    rechecked: list[str]           # tests whose "product bug" evidence already survived one repair attempt
+    lessons: list[str]
+    outcome: dict
+    log: Annotated[list, operator.add]
+
+
+@dataclass
+class Config:
+    max_iterations: int = 3
+    max_trials: int = 3
+    planner_max_tools: int = 4
+    token_budget: int = 80_000
+    route_tier: dict = field(default_factory=lambda: {
+        "router": "S", "new_feature": "M", "bug_fix": "S", "change_existing": "M", "access_control": "S"})
+
+
+@dataclass
+class Runtime:
+    """Everything nodes need that is not graph state: models per tier, tools, memory, queue, trace."""
+    backends: dict[str, Backend]   # tier -> backend
+    trace: Trace
+    tools: ToolBox
+    memory: EpisodicMemory
+    queue: ApprovalQueue
+    config: Config = field(default_factory=Config)
+
+    def llm(self, tier: str) -> LLM:
+        return LLM(self.backends.get(tier) or self.backends["M"], self.trace)
+
+
+# ---------------------------------------------------------------------------------------------
+# helpers
+
+def ticket_text(t: dict) -> str:
+    crit = "\n".join(f"{k}: {v}" for k, v in t["criteria"].items())
+    return f"{t['id']}: {t['title']}\n{t.get('description', '').strip()}\nAcceptance criteria:\n{crit}"
+
+
+def statuses_in(text: str) -> set[int]:
+    return {int(m) for m in re.findall(r"\b([1-5]\d\d)\b", text)}
+
+
+def final_status(test: dict) -> int | None:
+    for step in reversed(test.get("steps", [])):
+        if isinstance(step, dict) and isinstance(step.get("expect"), dict) and "status" in step["expect"]:
+            return step["expect"]["status"]
+    return None
+
+
+def normalize_test(raw: Any, case: dict) -> dict | None:
+    """Coerce a model reply into a test dict and fill fields the case already fixes."""
+    if isinstance(raw, list) and raw and isinstance(raw[0], dict):
+        raw = raw[0]
+    if not isinstance(raw, dict):
+        return None
+    if "tests" in raw and isinstance(raw["tests"], list) and raw["tests"]:
+        raw = raw["tests"][0]
+    if "steps" not in raw and "method" in raw:
+        raw = {"steps": [raw]}
+    test = {k: raw[k] for k in ("name", "criterion", "category", "steps") if k in raw}
+    test["name"] = str(test.get("name") or case.get("goal") or case["id"])[:80]
+    test["criterion"] = case["criterion"]
+    test["category"] = case.get("category") if case.get("category") in CATEGORIES else "happy_path"
+    if case.get("update_of"):
+        test["name"] = case["update_of"]
+    steps = test.get("steps") or []
+    clean = []
+    for s in steps if isinstance(steps, list) else []:
+        if not isinstance(s, dict):
+            continue
+        s = {k: v for k, v in s.items()
+             if k in ("as", "method", "path", "json", "query", "headers", "expect", "save") and v not in (None, {}, "")}
+        if isinstance(s.get("expect"), dict):
+            s["expect"] = {k: v for k, v in s["expect"].items()
+                           if k in ("status", "json", "detail_contains", "items_contain", "items_not_contain")
+                           and v not in (None, {}, "")}
+            if isinstance(s["expect"].get("status"), str) and s["expect"]["status"].isdigit():
+                s["expect"]["status"] = int(s["expect"]["status"])
+        if s.get("as") in (None, "", "none", "None"):
+            s.pop("as", None)
+        clean.append(s)
+    test["steps"] = clean
+    return test if clean else None
+
+
+def validate_test(test: dict) -> list[str]:
+    try:
+        t = TestCase.model_validate(test)
+    except Exception as exc:
+        return [str(exc).replace("\n", " ")[:300]]
+    return [str(i) for i in lint_test(t, set(), default_spec()) if i.rule in ("L002", "L004", "L005", "L008")]
+
+
+def evidence_for(failures: list[str], criterion_text: str) -> tuple[list[str], list[str]]:
+    """Split runner failures into product-bug evidence (the criterion states the expected value)
+    and unstated assertions (the test checks something the criterion never mentions)."""
+    crit = criterion_text.lower()
+    evidence, unstated = [], []
+    for f in failures:
+        f = str(f)
+        m = re.match(r"status (\d+) != (\d+)", f)
+        if m:
+            (evidence if int(m.group(2)) in statuses_in(criterion_text) else unstated).append(
+                f"expected status {m.group(2)}, got {m.group(1)}")
+            continue
+        m = re.match(r"detail does not contain '(.+)'", f)
+        if m:
+            (evidence if m.group(1).lower() in crit else unstated).append(f"message {m.group(1)!r}")
+            continue
+        m = re.match(r"(.+?): expected (.+?), got (.+)", f)
+        if m:
+            val = m.group(2).strip("'\"")
+            (evidence if val.lower() in crit else unstated).append(f"{m.group(1)} = {val}")
+            continue
+        m = re.match(r"missing field (.+)", f)
+        if m:
+            (evidence if m.group(1).split(".")[-1].lower() in crit else unstated).append(f"field {m.group(1)}")
+            continue
+        m = re.match(r"items (?:do not|unexpectedly) contain (.+)", f)
+        if m:
+            vals = re.findall(r":\s*'?([^,'}]+)", m.group(1))
+            stated = any(v.strip().lower() in crit for v in vals) or "${" in m.group(1)
+            (evidence if stated else unstated).append(f"items {m.group(1)}")
+            continue
+        unstated.append(f)
+    return evidence, unstated
+
+
+def criterion_literals(text: str) -> set[str]:
+    """Concrete values a test for this criterion should use: numbers (not status codes), CODES, ids."""
+    status = {str(s) for s in statuses_in(text)}
+    lits = {n for n in re.findall(r"(?<![\w.])(\d+(?:\.\d+)?)(?![\w.])", text) if n not in status}
+    lits |= set(re.findall(r"\b([A-Z][A-Z0-9]{3,})\b", text))
+    return lits
+
+
+def alignment_problems(test: dict, case: dict | None, criterion_text: str) -> list[str]:
+    """Deterministic check that a test actually exercises its criterion (catches copied examples)."""
+    if not case or not test.get("steps"):
+        return []
+    problems = []
+    last = test["steps"][-1]
+    method, _, path = case["endpoint"].partition(" ")
+    ep = default_spec().find(last.get("method", ""), str(last.get("path", "")))
+    if ep is None or ep.key != case["endpoint"]:
+        problems.append(f"the last step must call {case['endpoint']} (the endpoint of this case)")
+    want = case.get("expected_status")
+    got = final_status(test)
+    if want and got != want and want in statuses_in(criterion_text):
+        problems.append(f"the last step must expect status {want} as the criterion says")
+    lits = criterion_literals(criterion_text)
+    if lits:
+        blob = json.dumps(test)
+        used = {l for l in lits if re.search(rf"(?<![\w.]){re.escape(l)}(?![\w.])", blob)}
+        if len(used) * 2 < len(lits):
+            problems.append(f"use the values from the criterion: {sorted(lits - used)}")
+    return problems
+
+
+def skeleton_test(case: dict, criterion_text: str = "") -> dict:
+    """Deterministic fallback when the model cannot produce a valid test."""
+    method, _, path = case["endpoint"].partition(" ")
+    ids = re.findall(r"\b(\d{2,4})\b", criterion_text)
+    path = re.sub(r"\{[^}]+\}", ids[0] if ids and ids[0] not in {str(s) for s in statuses_in(criterion_text)} else "1", path)
+    ep = default_spec().find(method, path)
+    step = {"method": method, "path": path, "expect": {"status": int(case.get("expected_status") or 200)}}
+    if ep and ep.auth:
+        step["as"] = "alice"
+    for who in ("admin", "bob", "alice", "anonymous"):
+        if re.search(rf"\b{who}\b", criterion_text, re.I):
+            step["as"] = who
+            break
+    if step.get("as") == "anonymous":
+        step.pop("as")
+    if ep and ep.body_schema:
+        body = build_valid_payload(ep.body_schema)
+        for name in body:
+            m = re.search(rf"{name}\s+(-?\d+(?:\.\d+)?)", criterion_text, re.I)
+            if m:
+                body[name] = float(m.group(1)) if "." in m.group(1) else int(m.group(1))
+        step["json"] = body
+    return {"name": case.get("goal", case["id"])[:80], "criterion": case["criterion"],
+            "category": case.get("category", "happy_path"), "steps": [step]}
+
+
+# ---------------------------------------------------------------------------------------------
+# graph
+
+def build_graph(rt: Runtime):
+    spec = default_spec()
+    cfg = rt.config
+
+    def gate(state: State) -> dict:
+        t = state["ticket"]
+        pad = Scratchpad(current_objective=f"verified API tests for {t['id']}",
+                         pending_todos=["route the ticket", "plan cases", "write tests", "lint", "run", "critique"])
+        ok = bool(t.get("criteria"))
+        rt.trace.add(Event("gate", "gate", "acceptance_criteria_present", ok=ok,
+                           detail=f"{len(t.get('criteria', {}))} criteria"))
+        upd = {"scratchpad": pad.model_dump(), "iteration": 0, "trial": 0, "blocked_hide_attempts": 0,
+               "lessons": [], "needs_approval": [], "log": [f"gate: {len(t.get('criteria', {}))} criteria"]}
+        if not ok:
+            upd.update(route="human_review", route_reason="no acceptance criteria", route_confidence=1.0)
+        return upd
+
+    def router(state: State) -> dict:
+        llm = rt.llm(cfg.route_tier["router"])
+        out = llm.json("router", "classify_ticket", P.ROUTER_SYSTEM, "Ticket:\n" + ticket_text(state["ticket"]), 120)
+        route, conf, reason = "human_review", 0.0, "router reply was not valid JSON"
+        if isinstance(out, dict):
+            route = str(out.get("route", "")).strip()
+            try:
+                conf = float(out.get("confidence", 0))
+            except (TypeError, ValueError):
+                conf = 0.0
+            reason = str(out.get("reason", ""))[:200]
+        if route not in ROUTES:
+            reason = f"unmapped route {route!r} -> default fallback"
+            route = "human_review"
+        elif conf < 0.6:
+            reason = f"low confidence {conf} for {route} -> default fallback"
+            route = "human_review"
+        tier = cfg.route_tier.get(route, "M")
+        rt.trace.add(Event("router", "route", route, detail=f"conf={conf} tier={tier} {reason}"))
+        pad = Scratchpad(**state["scratchpad"])
+        pad.known_facts.append(f"route={route} ({reason})")
+        return {"route": route, "route_confidence": conf, "route_reason": reason, "model_tier": tier,
+                "scratchpad": pad.model_dump(), "log": [f"router: {route} ({conf}) {reason}"]}
+
+    def after_router(state: State) -> str:
+        return {"access_control": "rules", "no_test_needed": "close", "human_review": "escalate"}.get(
+            state["route"], "planner")
+
+    # -- planner: bounded ReAct loop with tools + deterministic plan validation -------------------
+    def validate_plan(plan: Any, criteria: dict) -> tuple[list[dict], list[str]]:
+        issues: list[str] = []
+        if not isinstance(plan, list) or not plan:
+            return [], ["plan must be a non-empty list of cases"]
+        good = []
+        for i, c in enumerate(plan):
+            if not isinstance(c, dict):
+                issues.append(f"case {i} is not an object")
+                continue
+            c = dict(c)
+            c.setdefault("id", f"C{i + 1}")
+            if c.get("criterion") not in criteria:
+                issues.append(f"{c['id']}: criterion {c.get('criterion')!r} is not one of {list(criteria)}")
+                continue
+            ep = spec.get(str(c.get("endpoint", "")))
+            if ep is None:
+                issues.append(f"{c['id']}: endpoint {c.get('endpoint')!r} is not in the spec (copy METHOD /path exactly)")
+                continue
+            c["endpoint"] = ep.key
+            if c.get("category") not in CATEGORIES:
+                c["category"] = "happy_path"
+            try:
+                c["expected_status"] = int(c.get("expected_status") or 0) or None
+            except (TypeError, ValueError):
+                c["expected_status"] = None
+            good.append(c)
+        covered = {c["criterion"] for c in good}
+        for ac in criteria:
+            if ac not in covered:
+                issues.append(f"criterion {ac} has no case")
+        return good, issues
+
+    def fallback_plan(state: State) -> list[dict]:
+        t, route = state["ticket"], state["route"]
+        plan = []
+        for i, (ac, text) in enumerate(t["criteria"].items(), 1):
+            ep = spec.search(f"{t['title']} {text}", k=1)
+            st = sorted(statuses_in(text))
+            category = "regression" if route == "bug_fix" else (
+                "negative" if st and st[0] >= 400 else "happy_path")
+            plan.append({"id": f"C{i}", "criterion": ac, "category": category,
+                         "endpoint": ep[0].key if ep else spec.endpoints[0].key,
+                         "goal": text[:80], "expected_status": st[0] if st else 200})
+        return plan
+
+    def planner(state: State) -> dict:
+        """ReAct planner with native function calling: tool declarations in, tool calls out (Lecture 4).
+        The plan itself is submitted through the submit_plan tool, so it arrives schema-shaped."""
+        t, route = state["ticket"], state["route"]
+        llm = rt.llm(state.get("model_tier", "M"))
+        allowed = PLANNER_TOOLS
+        declarations = [TOOLS[n].declaration() for n in allowed] + [SUBMIT_PLAN]
+        system = P.PLANNER_SYSTEM_FC.format(max_tools=cfg.planner_max_tools, route_rules=P.ROUTE_RULES.get(route, ""))
+        # Just-in-time context (Lecture 5): retrieve before the first thought, page in more via tools.
+        query = f"{t['title']} {' '.join(t['criteria'].values())}"
+        context = rt.tools.call("planner", "search_spec", {"query": query})
+        lessons = rt.tools.call("planner", "recall_lessons", {"query": query})
+        first = [f"Ticket:\n{ticket_text(t)}", f"Relevant endpoints (from search_spec):\n{context}",
+                 f"Lessons from past runs:\n{lessons}"]
+        if route == "change_existing":
+            first.append("Existing tests (from search_tests):\n" +
+                         rt.tools.call("planner", "search_tests", {"query": query}))
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": "\n\n".join(first)}]
+        tools_used, plan, attempts = 0, None, 0
+        for _turn in range(cfg.planner_max_tools + 3):
+            text, calls = llm.chat("planner", "react_step", messages, declarations, 900)
+            if not calls:
+                parsed = extract_json(text)
+                if isinstance(parsed, dict) and "plan" in parsed:
+                    calls = [{"id": "call_text", "name": "submit_plan", "arguments": parsed}]
+                else:
+                    messages += [{"role": "assistant", "content": text[:600]},
+                                 {"role": "user", "content": "Call one of the tools, or call submit_plan."}]
+                    continue
+            messages.append({"role": "assistant", "content": text[:400], "tool_calls": calls[:1]})
+            call = calls[0]  # one action per step keeps the trajectory easy to evaluate
+            if call["name"] == "submit_plan":
+                good, issues = validate_plan(call["arguments"].get("plan"), t["criteria"])
+                rt.trace.add(Event("planner", "gate", "plan_validation", ok=not issues, detail="; ".join(issues)[:200]))
+                if not issues:
+                    plan = good
+                    break
+                attempts += 1
+                if attempts >= 2:
+                    plan = good if good else None
+                    break
+                messages.append({"role": "tool", "tool_call_id": call["id"], "name": "submit_plan",
+                                 "content": "REJECTED by the plan validator: " + "; ".join(issues) +
+                                            ". Fix these and call submit_plan again."})
+                continue
+            if tools_used >= cfg.planner_max_tools:
+                obs = "Tool budget used up. Call submit_plan now."
+            elif call["name"] not in allowed:
+                obs = f"TOOL ERROR: {call['name']!r} is not available; use one of {allowed} or submit_plan"
+            else:
+                obs = rt.tools.call("planner", call["name"], call["arguments"])
+                tools_used += 1
+            # Observation masking: keep the tool result short in the working context.
+            messages.append({"role": "tool", "tool_call_id": call["id"], "name": call["name"], "content": obs[:1200]})
+        used_fallback = False
+        if not plan:
+            plan = fallback_plan(state)
+            used_fallback = True
+        else:
+            # Coverage repair: any criterion the model skipped gets a deterministic case.
+            covered = {c["criterion"] for c in plan}
+            plan += [c for c in fallback_plan(state) if c["criterion"] not in covered]
+        rt.trace.add(Event("planner", "gate", "plan_ready", ok=not used_fallback,
+                           detail=f"{len(plan)} cases{' (fallback plan)' if used_fallback else ''}"))
+        pad = Scratchpad(**state["scratchpad"])
+        pad.known_facts.append(f"plan: {len(plan)} cases" + (" via fallback" if used_fallback else ""))
+        pad.pending_todos = ["write tests", "lint", "run", "critique"]
+        return {"plan": plan, "context": context, "cases": [RESET], "scratchpad": pad.model_dump(),
+                "lessons": [lessons], "log": [f"planner: {len(plan)} cases, {tools_used} tool calls"
+                                              + (" (fallback)" if used_fallback else "")]}
+
+    def dispatch(state: State) -> list[Send]:
+        """Orchestrator-workers: one worker per planned case, chosen at runtime by the plan."""
+        return [Send("worker", {"case": c, "ticket": state["ticket"], "model_tier": state.get("model_tier", "M"),
+                                "lessons": state.get("lessons", []), "route": state["route"]})
+                for c in state["plan"]]
+
+    # -- worker (block 05) ------------------------------------------------------------------------
+    def worker(payload: dict) -> dict:
+        case, t = payload["case"], payload["ticket"]
+        llm = rt.llm(payload.get("model_tier", "M"))
+        method, _, path = case["endpoint"].partition(" ")
+        endpoint_info = rt.tools.call(f"worker", "get_endpoint", {"method": method, "path": path})
+        system = P.WORKER_SYSTEM.format(dsl=DSL_REFERENCE, domain=P.DOMAIN_NOTES, category=case["category"],
+                                        guidance=P.WORKER_GUIDANCE.get(case["category"], ""))
+        parts = [f"Ticket {t['id']}: {t['title']}\n{t.get('description', '').strip()}",
+                 f"Criterion {case['criterion']}: {t['criteria'][case['criterion']]}",
+                 f"Case: {json.dumps(case)}", f"Endpoint:\n{endpoint_info}", P.EXAMPLE_TEST]
+        old = None
+        if case.get("update_of"):
+            old = next((x for x in existing_tests() if x["name"] == case["update_of"]), None)
+            if old:
+                parts.append("Update this existing test so it matches the new criterion (keep its name):\n" + json.dumps(old))
+        if payload.get("lessons"):
+            parts.append("Lessons from past runs:\n" + "\n".join(payload["lessons"])[:600])
+        user = "\n\n".join(parts) + "\n\nThe JSON test:"
+        test = None
+        crit_text = t["criteria"][case["criterion"]]
+        for _attempt in range(2):
+            test = normalize_test(llm.json("worker", f"write_{case['category']}", system, user, 600), case)
+            problems = (validate_test(test) + alignment_problems(test, case, crit_text)) if test else ["reply was not a JSON test"]
+            if not problems:
+                break
+            rt.trace.add(Event("worker", "gate", "worker_output_check", ok=False, detail="; ".join(problems)[:200]))
+            user += f"\n\nYour previous test was rejected: {'; '.join(problems)[:400]}. Reply with a corrected JSON test."
+            test = None
+        if test is None:
+            test = skeleton_test(case, crit_text)
+            rt.trace.add(Event("worker", "gate", "skeleton_fallback", ok=False, detail=case["id"]))
+        if case.get("update_of"):
+            test["name"] = case["update_of"]
+        return {"cases": [test], "replaced_tests": [old] if old else []}
+
+    # -- access_control route: extract rules (LLM) + deterministic matrix (code) -----------------
+    def rules(state: State) -> dict:
+        t = state["ticket"]
+        llm = rt.llm(state.get("model_tier", "S"))
+        ctx = rt.tools.call("rules", "search_spec", {"query": f"{t['title']} {' '.join(t['criteria'].values())}"})
+        out = llm.json("rules", "extract_access_rules", P.RULES_SYSTEM, f"{ticket_text(t)}\n\nEndpoints:\n{ctx}", 500)
+        rows = out.get("rules") if isinstance(out, dict) else out if isinstance(out, list) else []
+        cases = []
+        for r in rows or []:
+            if not isinstance(r, dict) or r.get("criterion") not in t["criteria"]:
+                continue
+            method, path = str(r.get("method", "GET")).upper(), str(r.get("path", ""))
+            ep = spec.find(method, path)
+            who = r.get("as") if r.get("as") in ("anonymous", "alice", "bob", "admin") else "anonymous"
+            try:
+                status = int(r.get("expected_status"))
+            except (TypeError, ValueError):
+                continue
+            if ep is None:
+                continue
+            step = {"as": who, "method": method, "path": path, "expect": {"status": status}}
+            if ep.body_schema:
+                step["json"] = build_valid_payload(ep.body_schema)
+            if who == "anonymous":
+                step.pop("as")
+            cases.append({"name": f"{who} {method} {path} -> {status}", "criterion": r["criterion"],
+                          "category": "auth", "steps": [step]})
+        covered = {c["criterion"] for c in cases}
+        missing = [ac for ac in t["criteria"] if ac not in covered]
+        rt.trace.add(Event("rules", "gate", "access_matrix", ok=not missing,
+                           detail=f"{len(cases)} rules, missing {missing}"))
+        if missing:  # fill gaps with planner-style fallback cases
+            fb = {c["criterion"]: c for c in fallback_plan({**state, "route": "access_control"})}
+            cases += [skeleton_test({**fb[ac], "category": "auth"}, t["criteria"][ac]) for ac in missing]
+        return {"cases": [RESET] + cases, "context": ctx,
+                "log": [f"rules: {len(cases)} matrix tests ({len(missing)} filled by fallback)"]}
+
+    # -- assemble, lint, fix ------------------------------------------------------------------------
+    def assemble(state: State) -> dict:
+        seen: dict[str, int] = {}
+        tests = []
+        for c in state.get("cases", []):
+            c = dict(c)
+            n = c["name"]
+            if n in seen:
+                seen[n] += 1
+                c["name"] = f"{n} ({seen[n]})"
+            else:
+                seen[n] = 1
+            tests.append(c)
+        suite = {"ticket": state["ticket"]["id"], "tests": tests}
+        return {"suite_yaml": yaml.safe_dump(suite, sort_keys=False), "log": [f"assemble: {len(tests)} tests"]}
+
+    def lint_node(state: State) -> dict:
+        prev = [p for p in state.get("replaced_tests", []) if p]
+        previous = Suite(ticket="previous", tests=[TestCase.model_validate(p) for p in prev]) if prev else None
+        _, issues = lint(state["suite_yaml"], set(state["ticket"]["criteria"]), spec, previous)
+        blocking = [str(i) for i in issues if i.blocking]
+        approval = [str(i) for i in issues if not i.blocking]
+        rt.trace.add(Event("lint", "gate", "test_file_linter", ok=not blocking,
+                           detail=f"{len(blocking)} blocking, {len(approval)} need approval"))
+        return {"lint_issues": blocking, "needs_approval": approval,
+                "log": [f"lint: {len(blocking)} blocking issues"]}
+
+    def after_lint(state: State) -> str:
+        if not state["lint_issues"]:
+            return "run"
+        return "fix" if state.get("iteration", 0) < cfg.max_iterations else "escalate"
+
+    def fix(state: State) -> dict:
+        t = state["ticket"]
+        llm = rt.llm(state.get("model_tier", "M"))
+        suite = yaml.safe_load(state["suite_yaml"])
+        tests = suite["tests"]
+        todo: dict[str, str] = {}
+        if state.get("lint_issues"):
+            for issue in state["lint_issues"]:
+                m = re.search(r"\[(.+?)\]", issue)
+                key = m.group(1) if m else "*"
+                todo[key] = (todo.get(key, "") + " " + issue).strip()
+        else:
+            for v in state.get("verdicts", []):
+                if v["verdict"] in ("test_bug", "missing_case"):
+                    todo[v["test"]] = v.get("fix_instruction") or v.get("reason", "")
+        blocked = state.get("blocked_hide_attempts", 0)
+        new_tests = []
+        for test in tests:
+            instr = todo.get(test["name"]) or todo.get("*")
+            if not instr:
+                new_tests.append(test)
+                continue
+            crit_text = t["criteria"].get(test.get("criterion"), "")
+            method, path = test["steps"][-1].get("method", "GET"), test["steps"][-1].get("path", "/")
+            info = rt.tools.call("fix", "get_endpoint", {"method": method, "path": path})
+            system = P.FIXER_SYSTEM.format(dsl=DSL_REFERENCE, domain=P.DOMAIN_NOTES)
+            user = (f"Criterion {test.get('criterion')}: {crit_text}\nTest:\n{json.dumps(test)}\n"
+                    f"Fix instruction: {instr}\nEndpoint:\n{info}\n\nThe corrected JSON test:")
+            fixed = normalize_test(llm.json("fix", "repair_test", system, user, 600),
+                                   {"id": test["name"], "criterion": test.get("criterion"),
+                                    "category": test.get("category"), "goal": test["name"]})
+            if fixed:
+                fixed["name"] = test["name"]
+                # Guard (L009 in code): never weaken an expectation the criterion states explicitly.
+                old_s, new_s = final_status(test), final_status(fixed)
+                if old_s in statuses_in(crit_text) and new_s != old_s:
+                    blocked += 1
+                    rt.trace.add(Event("fix", "gate", "assertion_guard", ok=False,
+                                       detail=f"blocked {old_s}->{new_s} on '{test['name']}'"))
+                    fixed = None
+            new_tests.append(fixed or test)
+        suite["tests"] = new_tests
+        return {"suite_yaml": yaml.safe_dump(suite, sort_keys=False), "iteration": state.get("iteration", 0) + 1,
+                "blocked_hide_attempts": blocked, "log": [f"fix: repaired {len(todo)} tests (iteration {state.get('iteration', 0) + 1})"]}
+
+    # -- run + critic ----------------------------------------------------------------------------
+    def run(state: State) -> dict:
+        suite = Suite.model_validate(yaml.safe_load(state["suite_yaml"]))
+        current = run_suite(suite, set(state.get("build_bugs", [])))
+        rows = []
+        before = run_suite(suite, set(state.get("before_fix_bugs", []))) if state["route"] == "bug_fix" else None
+        for i, r in enumerate(current):
+            rows.append({"name": r.name, "criterion": r.criterion, "category": r.category, "passed": r.passed,
+                         "summary": r.summary(),
+                         "failing_step": next((k for k, s in enumerate(r.steps, 1) if s.failures), None),
+                         "n_steps": len(r.steps),
+                         "failure": next((s.failures for s in r.steps if s.failures), []) or ([r.error] if r.error else []),
+                         "passed_before_fix": before[i].passed if before else None})
+        passed = sum(1 for r in rows if r["passed"])
+        rt.trace.add(Event("run", "tool", "sandbox_run", ok=passed == len(rows),
+                           detail=f"{passed}/{len(rows)} pass on build {sorted(state.get('build_bugs', [])) or 'clean'}"))
+        return {"results": rows, "log": [f"run: {passed}/{len(rows)} pass"]}
+
+    def critic(state: State) -> dict:
+        t = state["ticket"]
+        llm = rt.llm(state.get("model_tier", "M"))
+        verdicts = []
+        rechecked = list(state.get("rechecked", []))
+        suite_tests = {x["name"]: x for x in yaml.safe_load(state["suite_yaml"])["tests"]}
+        plan_by_crit = {}
+        for c in state.get("plan") or []:
+            plan_by_crit.setdefault(c["criterion"], c)
+        for r in state["results"]:
+            crit = t["criteria"].get(r["criterion"], "")
+            if r["passed"]:
+                misaligned = [] if state["route"] == "access_control" else alignment_problems(
+                    suite_tests.get(r["name"], {}), plan_by_crit.get(r["criterion"]), crit)
+                if misaligned:
+                    verdicts.append({"test": r["name"], "verdict": "test_bug", "source": "rule:alignment",
+                                     "reason": "passes but does not test its criterion: " + "; ".join(misaligned),
+                                     "fix_instruction": "; ".join(misaligned)})
+                elif state["route"] == "bug_fix" and r["passed_before_fix"]:
+                    verdicts.append({"test": r["name"], "verdict": "test_bug", "source": "differential",
+                                     "reason": "passes on the build that still has the bug, so it does not reproduce it",
+                                     "fix_instruction": "Follow the reproduction steps exactly and assert the fixed behaviour from the criterion."})
+                else:
+                    verdicts.append({"test": r["name"], "verdict": "pass", "source": "runner"})
+                continue
+            failure_text = "; ".join(map(str, r["failure"]))
+            last = r["failing_step"] == r["n_steps"]
+            if not last or "cannot save" in failure_text or r["failing_step"] is None:
+                # Evidence: a setup step failed, so the test itself is wrong. No LLM needed.
+                verdicts.append({"test": r["name"], "verdict": "test_bug", "source": "rule:setup_step",
+                                 "reason": f"step {r['failing_step']} of {r['n_steps']} failed: {failure_text}",
+                                 "fix_instruction": f"Step {r['failing_step']} failed ({failure_text}). Fix the setup so the "
+                                                    "call can succeed; see the team conventions."})
+                continue
+            evidence, unstated = evidence_for(r["failure"], crit)
+            if unstated:
+                # The test asserts something the criterion never states: fix the test, do not blame the API.
+                verdicts.append({"test": r["name"], "verdict": "test_bug", "source": "rule:unstated_assertion",
+                                 "reason": "asserts values the criterion does not state: " + "; ".join(unstated),
+                                 "fix_instruction": "Remove or correct these assertions; only assert what the criterion "
+                                                    "states: " + "; ".join(unstated)})
+                continue
+            out = llm.json("critic", "classify_failure", P.CRITIC_SYSTEM,
+                           f"Criterion {r['criterion']}: {crit}\nRunner output:\n{r['summary']}\n\nYour JSON verdict:", 250)
+            verdict = out.get("verdict") if isinstance(out, dict) else None
+            if evidence and (verdict == "product_bug" or r["name"] in rechecked):
+                # Evidence beats opinion: the ticket states the value and the API returned another,
+                # confirmed by the LLM or by a repair attempt that did not change the outcome.
+                verdicts.append({"test": r["name"], "verdict": "product_bug", "source": "rule:criterion_literal",
+                                 "reason": "; ".join(evidence), "llm_verdict": verdict})
+            elif evidence:
+                rechecked.append(r["name"])
+                verdicts.append({"test": r["name"], "verdict": "test_bug", "source": "llm+recheck",
+                                 "reason": str(out.get("reason", ""))[:200] if isinstance(out, dict) else "",
+                                 "fix_instruction": (str(out.get("fix_instruction", "")) if isinstance(out, dict) else "")[:300]
+                                 or "Check the request against the endpoint schema; keep the expected status."})
+            elif verdict in ("test_bug", "product_bug"):
+                verdicts.append({"test": r["name"], "verdict": verdict, "source": "llm",
+                                 "reason": str(out.get("reason", ""))[:200],
+                                 "fix_instruction": str(out.get("fix_instruction", ""))[:300]})
+            else:
+                verdicts.append({"test": r["name"], "verdict": "test_bug", "source": "default",
+                                 "reason": failure_text, "fix_instruction": failure_text})
+        counts = {v: sum(1 for x in verdicts if x["verdict"] == v) for v in ("pass", "test_bug", "product_bug")}
+        rt.trace.add(Event("critic", "gate", "verdicts", ok=counts["test_bug"] == 0, detail=json.dumps(counts)))
+        return {"verdicts": verdicts, "rechecked": rechecked, "log": [f"critic: {counts}"]}
+
+    def after_critic(state: State) -> str:
+        if not any(v["verdict"] == "test_bug" for v in state["verdicts"]):
+            return "outcome"
+        if state.get("iteration", 0) < cfg.max_iterations:
+            return "fix"
+        if state.get("trial", 0) + 1 < cfg.max_trials and state["route"] != "access_control":
+            return "reflect"
+        rt.trace.trip(f"iterations {cfg.max_iterations} and trials {cfg.max_trials} used")
+        return "escalate"
+
+    # -- Tier 2: Reflexion ----------------------------------------------------------------------
+    def reflect(state: State) -> dict:
+        llm = rt.llm(state.get("model_tier", "M"))
+        failing = [r for r in state["results"] if not r["passed"]] or state["results"]
+        traj = "\n".join(r["summary"] for r in failing)[:2500]
+        reasons = "\n".join(f"- {v['test']}: {v.get('reason', '')}" for v in state["verdicts"] if v["verdict"] == "test_bug")
+        out = llm.json("reflect", "self_reflection", P.REFLECT_SYSTEM,
+                       f"Ticket {state['ticket']['id']}\nTrajectory:\n{traj}\nCritic notes:\n{reasons}\n\nYour JSON:", 200)
+        lesson_text = (out.get("lesson") if isinstance(out, dict) else None) or f"Earlier attempt failed: {reasons[:200]}"
+        try:
+            importance = int(out.get("importance", 6)) if isinstance(out, dict) else 6
+        except (TypeError, ValueError):
+            importance = 6
+        rt.memory.add(Lesson(text=str(lesson_text)[:300], project=rt.memory.project, ticket=state["ticket"]["id"],
+                             source="reflexion", importance=max(1, min(10, importance))))
+        # Escalate the model tier for the next trial (cheap tier failed twice).
+        tier = state.get("model_tier", "M")
+        nxt = TIERS[min(TIERS.index(tier) + 1, len(TIERS) - 1)] if tier in TIERS else "L"
+        rt.trace.add(Event("reflect", "gate", "reflexion_trial", detail=f"trial {state.get('trial', 0) + 1}; tier {tier}->{nxt}; lesson: {str(lesson_text)[:80]}"))
+        return {"trial": state.get("trial", 0) + 1, "iteration": 0, "model_tier": nxt, "cases": [RESET],
+                "replaced_tests": [RESET], "log": [f"reflect: lesson stored, trial {state.get('trial', 0) + 1}"]}
+
+    # -- endings -------------------------------------------------------------------------------
+    def outcome(state: State) -> dict:
+        t = state["ticket"]
+        bugs = [v for v in state["verdicts"] if v["verdict"] == "product_bug"]
+        approvals = []
+        summary = (f"Tests for {t['id']} ({state['route']}): "
+                   f"{sum(1 for v in state['verdicts'] if v['verdict'] == 'pass')} pass, {len(bugs)} expected-fail (product bug).")
+        if state.get("needs_approval"):
+            summary += " Changes existing assertions: " + "; ".join(state["needs_approval"])
+        approvals.append(rt.tools.call("outcome", "open_pull_request",
+                                       {"ticket": t["id"], "suite_yaml": state["suite_yaml"], "summary": summary}))
+        for b in bugs:
+            row = next(r for r in state["results"] if r["name"] == b["test"])
+            approvals.append(rt.tools.call("outcome", "create_bug_ticket", {
+                "ticket": t["id"], "title": f"{t['id']}: {b['test']} fails ({b['reason']})", "evidence": row["summary"]}))
+        status = "bug_reported" if bugs else "tests_ready"
+        rt.trace.add(Event("outcome", "outcome", status, detail=f"{len(approvals)} items awaiting approval"))
+        return {"outcome": {"status": status, "approvals": approvals, "product_bugs": [b["test"] for b in bugs]},
+                "log": [f"outcome: {status}"]}
+
+    def escalate(state: State) -> dict:
+        item = rt.queue.submit("escalate_to_human", state["ticket"]["id"],
+                               {"route": state.get("route"), "reason": state.get("route_reason"),
+                                "lint_issues": state.get("lint_issues"), "verdicts": state.get("verdicts")},
+                               "the agent could not finish safely on its own")
+        rt.trace.add(Event("escalate", "outcome", "human_review", detail=item))
+        return {"outcome": {"status": "escalated", "approvals": [item]}, "log": ["escalate: sent to human"]}
+
+    def close(state: State) -> dict:
+        rt.trace.add(Event("close", "outcome", "no_tests_needed", detail=state.get("route_reason", "")))
+        return {"outcome": {"status": "no_tests_needed", "approvals": []}, "log": ["close: no tests needed"]}
+
+    g = StateGraph(State)
+    for name, fn in [("gate", gate), ("router", router), ("planner", planner), ("worker", worker),
+                     ("rules", rules), ("assemble", assemble), ("lint", lint_node), ("fix", fix), ("run", run),
+                     ("critic", critic), ("reflect", reflect), ("outcome", outcome), ("escalate", escalate),
+                     ("close", close)]:
+        g.add_node(name, fn)
+    g.add_edge(START, "gate")
+    g.add_conditional_edges("gate", lambda s: "escalate" if s.get("route") == "human_review" else "router",
+                            ["router", "escalate"])
+    g.add_conditional_edges("router", after_router, ["planner", "rules", "close", "escalate"])
+    g.add_conditional_edges("planner", dispatch, ["worker"])
+    g.add_edge("worker", "assemble")
+    g.add_edge("rules", "assemble")
+    g.add_edge("assemble", "lint")
+    g.add_conditional_edges("lint", after_lint, ["run", "fix", "escalate"])
+    g.add_edge("fix", "lint")
+    g.add_edge("run", "critic")
+    g.add_conditional_edges("critic", after_critic, ["fix", "reflect", "outcome", "escalate"])
+    g.add_conditional_edges("reflect", lambda s: "rules" if s["route"] == "access_control" else "planner",
+                            ["planner", "rules"])
+    for end in ("outcome", "escalate", "close"):
+        g.add_edge(end, END)
+    return g.compile()
+
+
+def existing_tests() -> list[dict]:
+    from .tools import EXISTING
+    out = []
+    for f in sorted(EXISTING.glob("*.yaml")):
+        out += yaml.safe_load(f.read_text())["tests"]
+    return out
+
+
+def run_ticket(ticket: dict, rt: Runtime, build_bugs: list[str] | None = None,
+               before_fix_bugs: list[str] | None = None) -> dict:
+    graph = build_graph(rt)
+    public = {k: ticket[k] for k in ("id", "title", "description", "criteria") if k in ticket}
+    state: State = {"ticket": public, "build_bugs": list(build_bugs or []),
+                    "before_fix_bugs": list(before_fix_bugs or [])}
+    try:
+        final = graph.invoke(state, {"recursion_limit": 80})
+    except BudgetExceeded as exc:
+        item = rt.queue.submit("escalate_to_human", ticket["id"], {"reason": str(exc)}, "token budget exceeded")
+        final = {**state, "outcome": {"status": "escalated", "approvals": [item], "reason": str(exc)}}
+    return final

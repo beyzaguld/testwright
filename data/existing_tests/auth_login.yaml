@@ -1,0 +1,12 @@
+ticket: TW-010
+tests:
+  - name: login with correct password
+    criterion: AC1
+    category: happy_path
+    steps:
+      - {method: POST, path: /auth/login, json: {username: alice, password: alice-pass}, expect: {status: 200, json: {role: customer}}}
+  - name: login with wrong password
+    criterion: AC2
+    category: negative
+    steps:
+      - {method: POST, path: /auth/login, json: {username: alice, password: wrong}, expect: {status: 400}}

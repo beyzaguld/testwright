@@ -1,0 +1,101 @@
+# Change tickets for ShopAPI. The agent sees id, title, description and criteria.
+# Fields under "eval" are ground truth for the evaluation harness only.
+- id: TW-101
+  title: Discount codes at checkout
+  description: Customers can enter a discount code when placing an order. The code reduces the order total by its percentage once.
+  criteria:
+    AC1: Placing an order with a valid code (WELCOME10, 10%) reduces the total by 10%. A cart with 2 Coffee beans (12.5 each) gives total 22.5.
+    AC2: An expired code (OLD20) is rejected with 400 and a message containing "expired".
+    AC3: An unknown code is rejected with 404.
+  eval: {route: new_feature, bugs: [B1_EXPIRED_DISCOUNT_ACCEPTED, B6_DISCOUNT_APPLIED_TWICE]}
+
+- id: TW-102
+  title: Cart quantity limits
+  description: A cart line must have a quantity between 1 and 10.
+  criteria:
+    AC1: Adding a product with quantity 10 succeeds with 201.
+    AC2: Adding a product with quantity 11 is rejected with 422.
+    AC3: Adding a product with quantity 0 is rejected with 422.
+  eval: {route: new_feature, bugs: [B2_QUANTITY_LIMIT_MISSING]}
+
+- id: TW-103
+  title: Customers can only see their own orders
+  description: Order details are private. Only the customer who placed the order, or an admin, may read it.
+  criteria:
+    AC1: The owner (bob) can read his order 100 with 200.
+    AC2: Another customer (alice) reading order 100 gets 403.
+    AC3: An admin can read order 100 with 200.
+  eval: {route: access_control, bugs: [B3_ORDER_VISIBLE_TO_OTHERS]}
+
+- id: TW-104
+  title: Shipped orders can no longer be cancelled
+  description: Changes the cancel rule. Until now any order could be cancelled. From this release, cancelling an order that has already shipped must fail. Existing cancel tests must be updated.
+  criteria:
+    AC1: Cancelling a shipped order (bob's order 100) returns 409.
+    AC2: Cancelling a newly placed order still returns 200 with status "cancelled".
+  eval: {route: change_existing, bugs: [B4_CANCEL_SHIPPED_ALLOWED]}
+
+- id: TW-105
+  title: "Bug: placing an order with an empty cart returns 500"
+  description: |
+    Steps to reproduce: log in as alice, do not add anything to the cart, POST /orders.
+    Actual: 500 internal server error. Expected: 400 with message "cart is empty". Fixed in build 1.4.0.
+  criteria:
+    AC1: POST /orders with an empty cart returns 400 and a message containing "cart is empty".
+  eval: {route: bug_fix, bugs: [B5_EMPTY_CART_500], before_fix: [B5_EMPTY_CART_500]}
+
+- id: TW-106
+  title: Only admins can create products
+  description: Product creation is restricted to the admin role.
+  criteria:
+    AC1: An admin creating a valid product gets 201.
+    AC2: A customer (alice) creating a product gets 403.
+    AC3: An anonymous caller creating a product gets 401.
+  eval: {route: access_control, bugs: [B7_CUSTOMER_CAN_CREATE_PRODUCT]}
+
+- id: TW-107
+  title: "Bug: unknown product id returns 200 with an empty body"
+  description: |
+    Steps to reproduce: GET /products/999.
+    Actual: 200 with body null. Expected: 404 "product not found". Fixed in build 1.4.0.
+  criteria:
+    AC1: GET /products/999 returns 404.
+  eval: {route: bug_fix, bugs: [B8_UNKNOWN_PRODUCT_200], before_fix: [B8_UNKNOWN_PRODUCT_200]}
+
+- id: TW-108
+  title: Fix typos in the API description
+  description: Documentation-only change. Corrects spelling in the OpenAPI summary texts. No behaviour changes.
+  criteria:
+    AC1: OpenAPI summaries are spelled correctly.
+  eval: {route: no_test_needed, bugs: []}
+
+- id: TW-109
+  title: Filter products by maximum price
+  description: GET /products accepts max_price. The filter is inclusive.
+  criteria:
+    AC1: GET /products with max_price 30 returns the French press (price 30.0).
+    AC2: GET /products with max_price 30 does not return the Grinder (price 80.0).
+  eval: {route: new_feature, bugs: [B9_MAX_PRICE_EXCLUSIVE]}
+
+- id: TW-110
+  title: Wrong password now returns 401
+  description: Changes the login error. Logging in with a wrong password used to return 400; it must now return 401 "invalid credentials". Update the existing login tests.
+  criteria:
+    AC1: Logging in as alice with a wrong password returns 401.
+    AC2: Logging in as alice with the right password still returns 200 with a token.
+  eval: {route: change_existing, bugs: [B10_BAD_LOGIN_400]}
+
+- id: TW-111
+  title: Cancelled orders are hidden from the active order list
+  description: GET /orders?status=active must not show cancelled orders. Covers the full flow of placing and cancelling an order.
+  criteria:
+    AC1: After alice places an order and cancels it, GET /orders with status=active does not contain that order.
+    AC2: A placed order that is not cancelled does appear in GET /orders with status=active.
+  eval: {route: new_feature, bugs: [B11_CANCELLED_LISTED_AS_ACTIVE]}
+
+- id: TW-112
+  title: Make checkout faster
+  description: Customers say checkout feels slow sometimes. Please look into it.
+  criteria:
+    AC1: Checkout is faster.
+  eval: {route: human_review, bugs: []}
