@@ -108,6 +108,25 @@ def compact_schema(schema: dict) -> str:
     return "{" + ", ".join(parts) + "}  (* = required)"
 
 
+# Error messages that mean "the test skipped a precondition", not "the product is wrong".
+PRECONDITION_ERRORS = {
+    "cart is empty": "POST /orders needs an item in the cart first (team fixture: POST /cart/items as the same user)",
+    "authentication required": "the endpoint needs a logged-in user; set 'as'",
+}
+
+
+def setup_steps(endpoint_key: str, user: str = "alice") -> list[dict]:
+    """Team fixture library (procedural memory in code): steps an endpoint needs before it can succeed."""
+    if endpoint_key == "POST /orders":
+        return [{"as": user, "method": "POST", "path": "/cart/items", "json": {"product_id": 1, "quantity": 2},
+                 "expect": {"status": 201}}]
+    if endpoint_key in ("POST /orders/{order_id}/cancel", "GET /orders/{order_id}"):
+        return [{"as": user, "method": "POST", "path": "/cart/items", "json": {"product_id": 1, "quantity": 2},
+                 "expect": {"status": 201}},
+                {"as": user, "method": "POST", "path": "/orders", "expect": {"status": 201}, "save": {"oid": "id"}}]
+    return []
+
+
 def build_valid_payload(schema: dict | None) -> dict:
     """Deterministic valid body from schema examples and constraints."""
     if not schema or "properties" not in schema:

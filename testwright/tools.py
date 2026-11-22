@@ -6,6 +6,7 @@ Each tool declares a JSON schema (Lecture 4 function calling) and a blast-radius
 """
 from __future__ import annotations
 
+import json
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -18,7 +19,7 @@ from .hitl import ApprovalQueue
 from .linter import lint
 from .memory import EpisodicMemory, bm25_rank
 from .sandbox import run_suite
-from .spec import build_valid_payload, default_spec, mutations
+from .spec import build_valid_payload, default_spec, mutations, setup_steps
 from .trace import Event, Trace
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -53,6 +54,10 @@ def get_endpoint(method: str, path: str) -> str:
     if ep is None:
         return f"{method} {path} is not in the spec. Use search_spec to find the right endpoint."
     out = ep.describe()
+    setup = setup_steps(ep.key)
+    if setup:
+        out += ("\n  required setup (team fixture, same user, before the call): " + json.dumps(setup) +
+                ("  -> then use /orders/${oid}/..." if any("save" in s for s in setup) else ""))
     if ep.body_schema:
         out += f"\n  valid body example: {build_valid_payload(ep.body_schema)}"
         muts = mutations(ep.body_schema)
@@ -180,12 +185,23 @@ class ToolBox:
             kwargs["queue"] = self.queue
         return str(tool.fn(**kwargs))
 
+    CACHEABLE = {"search_spec", "get_endpoint", "search_tests", "get_test_file"}
+
     def call(self, node: str, name: str, args: dict) -> str:
         start = time.time()
+        short = ",".join(f"{k}={str(v)[:30]}" for k, v in (args or {}).items() if k != "suite_yaml")
+        key = (name, json.dumps(args, sort_keys=True, default=str))
+        cache = self.__dict__.setdefault("_cache", {})
+        if name in self.CACHEABLE and key in cache:
+            # Static read-only results are cached for the run, so repeats are not new tool invocations.
+            if self.trace:
+                self.trace.add(Event(node, "cache", name, detail=f"cache hit {short}"))
+            return cache[key]
         error = self.validate(name, args)
         out = f"TOOL ERROR: {error}" if error else self._invoke(name, args)
+        if name in self.CACHEABLE and not error:
+            cache[key] = out
         if self.trace:
-            short = ",".join(f"{k}={str(v)[:30]}" for k, v in (args or {}).items() if k != "suite_yaml")
             self.trace.add(Event(node, "tool", name, ok=error is None, latency_s=round(time.time() - start, 3),
                                  detail=f"{self.transport} {short}"))
         return out

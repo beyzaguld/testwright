@@ -63,6 +63,12 @@ Rules: every acceptance criterion needs at least one case; copy endpoints exactl
 expected_status must follow the criterion text; one case per criterion is usually enough.
 Categories: happy_path, negative, auth, boundary, scenario (several calls in order), regression (bug reproduction).
 {route_rules}
+Example of a correct final call (for a different ticket):
+<tool_call>
+{{"name": "submit_plan", "arguments": {{"plan": [
+  {{"id": "C1", "criterion": "AC1", "category": "happy_path", "endpoint": "GET /products/{{product_id}}", "goal": "existing product is returned", "expected_status": 200}},
+  {{"id": "C2", "criterion": "AC2", "category": "negative", "endpoint": "GET /products/{{product_id}}", "goal": "missing product gives 404", "expected_status": 404}}]}}}}
+</tool_call>
 """
 
 ROUTE_RULES = {

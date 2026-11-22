@@ -27,7 +27,7 @@ from .linter import lint, lint_test
 from .llm import LLM, Backend, extract_json
 from .memory import EpisodicMemory, Lesson, Scratchpad
 from .sandbox import TestResult, run_suite
-from .spec import build_valid_payload, default_spec
+from .spec import PRECONDITION_ERRORS, build_valid_payload, default_spec, setup_steps
 from .tools import PLANNER_TOOLS, TOOLS, ToolBox
 from .trace import BudgetExceeded, Event, Trace
 
@@ -88,6 +88,8 @@ class State(TypedDict, total=False):
     trial: int
     blocked_hide_attempts: int
     rechecked: list[str]           # tests whose "product bug" evidence already survived one repair attempt
+    failure_signature: str         # loop detection: identical failures twice in a row = no progress
+    no_progress: bool
     lessons: list[str]
     outcome: dict
     log: Annotated[list, operator.add]
@@ -147,7 +149,10 @@ def normalize_test(raw: Any, case: dict) -> dict | None:
     if "steps" not in raw and "method" in raw:
         raw = {"steps": [raw]}
     test = {k: raw[k] for k in ("name", "criterion", "category", "steps") if k in raw}
-    test["name"] = str(test.get("name") or case.get("goal") or case["id"])[:80]
+    name = str(test.get("name") or "")
+    if not name or re.fullmatch(r"C\d+|test\d*|AC\d+", name, re.I):
+        name = f"{case['criterion']}: {case.get('goal') or case['id']}"
+    test["name"] = name[:80]
     test["criterion"] = case["criterion"]
     test["category"] = case.get("category") if case.get("category") in CATEGORIES else "happy_path"
     if case.get("update_of"):
@@ -178,6 +183,23 @@ def validate_test(test: dict) -> list[str]:
     except Exception as exc:
         return [str(exc).replace("\n", " ")[:300]]
     return [str(i) for i in lint_test(t, set(), default_spec()) if i.rule in ("L002", "L004", "L005", "L008")]
+
+
+def plan_argument(args: Any) -> Any:
+    """Accept the shapes small models use for submit_plan: {"plan": [...]}, {"plan": "<json>"},
+    {"cases": [...]}, a bare list, or a single case object."""
+    if isinstance(args, list):
+        return args
+    if not isinstance(args, dict):
+        return None
+    plan = args.get("plan", args.get("cases", args.get("test_plan")))
+    if isinstance(plan, str):
+        plan = extract_json(plan)
+    if isinstance(plan, dict):
+        plan = plan.get("plan") or plan.get("cases") or [plan]
+    if plan is None and {"criterion", "endpoint"} <= set(args):
+        plan = [args]
+    return plan
 
 
 def evidence_for(failures: list[str], criterion_text: str) -> tuple[list[str], list[str]]:
@@ -239,28 +261,42 @@ def alignment_problems(test: dict, case: dict | None, criterion_text: str) -> li
         problems.append(f"the last step must expect status {want} as the criterion says")
     lits = criterion_literals(criterion_text)
     if lits:
-        blob = json.dumps(test)
+        blob = json.dumps(test.get("steps", []))
         used = {l for l in lits if re.search(rf"(?<![\w.]){re.escape(l)}(?![\w.])", blob)}
         if len(used) * 2 < len(lits):
             problems.append(f"use the values from the criterion: {sorted(lits - used)}")
     return problems
 
 
+def needs_setup(criterion_text: str) -> bool:
+    """The fixture is skipped when the criterion is about the missing precondition itself."""
+    return not re.search(r"empty cart|cart is empty|without (adding|items)|not logged|anonymous", criterion_text, re.I)
+
+
 def skeleton_test(case: dict, criterion_text: str = "") -> dict:
-    """Deterministic fallback when the model cannot produce a valid test."""
+    """Deterministic fallback when the model cannot produce a valid test: fixture setup + one checked call."""
     method, _, path = case["endpoint"].partition(" ")
-    ids = re.findall(r"\b(\d{2,4})\b", criterion_text)
-    path = re.sub(r"\{[^}]+\}", ids[0] if ids and ids[0] not in {str(s) for s in statuses_in(criterion_text)} else "1", path)
-    ep = default_spec().find(method, path)
-    step = {"method": method, "path": path, "expect": {"status": int(case.get("expected_status") or 200)}}
-    if ep and ep.auth:
-        step["as"] = "alice"
+    statuses = {str(s) for s in statuses_in(criterion_text)}
+    ids = [i for i in re.findall(r"\b(\d{2,4})\b", criterion_text) if i not in statuses]
+    user = "alice"
     for who in ("admin", "bob", "alice", "anonymous"):
         if re.search(rf"\b{who}\b", criterion_text, re.I):
-            step["as"] = who
+            user = who
             break
-    if step.get("as") == "anonymous":
-        step.pop("as")
+    setup = setup_steps(case["endpoint"], user if user != "anonymous" else "alice") if needs_setup(criterion_text) else []
+    if "{" in path:
+        if ids:
+            path = re.sub(r"\{[^}]+\}", ids[0], path)
+            setup = [s for s in setup if "save" not in s and s["path"] != "/orders"] if setup else []
+            setup = [] if case["endpoint"] != "POST /orders" else setup
+        elif any("save" in s for s in setup):
+            path = re.sub(r"\{[^}]+\}", "${oid}", path)
+        else:
+            path = re.sub(r"\{[^}]+\}", "1", path)
+    ep = default_spec().find(method, path)
+    step = {"method": method, "path": path, "expect": {"status": int(case.get("expected_status") or 200)}}
+    if user != "anonymous" and (ep is None or ep.auth or user in criterion_text.lower()):
+        step["as"] = user
     if ep and ep.body_schema:
         body = build_valid_payload(ep.body_schema)
         for name in body:
@@ -268,8 +304,45 @@ def skeleton_test(case: dict, criterion_text: str = "") -> dict:
             if m:
                 body[name] = float(m.group(1)) if "." in m.group(1) else int(m.group(1))
         step["json"] = body
-    return {"name": case.get("goal", case["id"])[:80], "criterion": case["criterion"],
-            "category": case.get("category", "happy_path"), "steps": [step]}
+    code = re.search(r"\b([A-Z][A-Z0-9]{3,})\b", criterion_text)
+    if case["endpoint"] == "POST /orders" and code:
+        step["json"] = {"discount_code": code.group(1)}
+    return {"name": f"{case['criterion']}: {case.get('goal', case['id'])}"[:80], "criterion": case["criterion"],
+            "category": case.get("category", "happy_path"), "steps": setup + [step]}
+
+
+def auto_repair(test: dict, verdict: dict, criterion_text: str, endpoint_key: str | None) -> dict | None:
+    """Deterministic repairs tried before asking the LLM fixer (cheaper and cannot hallucinate)."""
+    t = json.loads(json.dumps(test))
+    changed = False
+    crit = criterion_text.lower()
+    if verdict.get("source") == "rule:unstated_assertion":
+        for step in t["steps"]:
+            e = step.get("expect") or {}
+            if e.get("detail_contains") and e["detail_contains"].lower() not in crit:
+                e.pop("detail_contains")
+                changed = True
+            if isinstance(e.get("json"), dict):
+                kept = {k: v for k, v in e["json"].items() if str(v).lower() in crit}
+                if kept != e["json"]:
+                    e["json"] = kept
+                    if not kept:
+                        e.pop("json")
+                    changed = True
+            if "status" in e and e["status"] not in statuses_in(criterion_text) and step is t["steps"][-1] \
+                    and "expected status" in verdict.get("reason", "") and statuses_in(criterion_text):
+                e["status"] = sorted(statuses_in(criterion_text))[0]
+                changed = True
+    reason = verdict.get("reason", "")
+    if ("cart is empty" in reason or "status 400" in reason or "cannot save" in reason) and endpoint_key \
+            and needs_setup(criterion_text):
+        last = t["steps"][-1]
+        fixture = setup_steps(endpoint_key, last.get("as", "alice"))
+        has_cart = any(s.get("path") == "/cart/items" for s in t["steps"][:-1])
+        if fixture and not has_cart:
+            t["steps"] = fixture[:1] + t["steps"]
+            changed = True
+    return t if changed else None
 
 
 # ---------------------------------------------------------------------------------------------
@@ -384,42 +457,53 @@ def build_graph(rt: Runtime):
             first.append("Existing tests (from search_tests):\n" +
                          rt.tools.call("planner", "search_tests", {"query": query}))
         messages = [{"role": "system", "content": system}, {"role": "user", "content": "\n\n".join(first)}]
-        tools_used, plan, attempts = 0, None, 0
+        tools_used, plan, attempts, idle = 0, None, 0, 0
         for _turn in range(cfg.planner_max_tools + 3):
-            text, calls = llm.chat("planner", "react_step", messages, declarations, 900)
+            text, calls = llm.chat("planner", "react_step", messages, declarations, 500)
             if not calls:
                 parsed = extract_json(text)
-                if isinstance(parsed, dict) and "plan" in parsed:
+                if isinstance(parsed, (dict, list)) and plan_argument(parsed):
                     calls = [{"id": "call_text", "name": "submit_plan", "arguments": parsed}]
                 else:
-                    messages += [{"role": "assistant", "content": text[:600]},
-                                 {"role": "user", "content": "Call one of the tools, or call submit_plan."}]
+                    idle += 1
+                    if idle >= 2:  # loop detection: two turns without an action -> stop and fall back
+                        rt.trace.trip("planner: two turns without a tool call")
+                        break
+                    messages += [{"role": "assistant", "content": text[:300]},
+                                 {"role": "user", "content": "Do not explain. Call submit_plan now with the plan."}]
                     continue
-            messages.append({"role": "assistant", "content": text[:400], "tool_calls": calls[:1]})
-            call = calls[0]  # one action per step keeps the trajectory easy to evaluate
-            if call["name"] == "submit_plan":
-                good, issues = validate_plan(call["arguments"].get("plan"), t["criteria"])
-                rt.trace.add(Event("planner", "gate", "plan_validation", ok=not issues, detail="; ".join(issues)[:200]))
-                if not issues:
-                    plan = good
-                    break
-                attempts += 1
-                if attempts >= 2:
-                    plan = good if good else None
-                    break
-                messages.append({"role": "tool", "tool_call_id": call["id"], "name": "submit_plan",
-                                 "content": "REJECTED by the plan validator: " + "; ".join(issues) +
-                                            ". Fix these and call submit_plan again."})
+            calls = calls[:4]
+            messages.append({"role": "assistant", "content": text[:400], "tool_calls": calls})
+            # Read-only lookups in one step run as a parallel fan-out (Lecture 4); the plan is checked last.
+            submit = next((c for c in calls if c["name"] == "submit_plan"), None)
+            for call in calls:
+                if call is submit:
+                    continue
+                if tools_used >= cfg.planner_max_tools:
+                    obs = "Tool budget used up. Call submit_plan now."
+                elif call["name"] not in allowed:
+                    obs = f"TOOL ERROR: {call['name']!r} is not available; use one of {allowed} or submit_plan"
+                else:
+                    obs = rt.tools.call("planner", call["name"], call["arguments"])
+                    tools_used += 1
+                # Observation masking: keep the tool result short in the working context.
+                messages.append({"role": "tool", "tool_call_id": call["id"], "name": call["name"], "content": obs[:1000]})
+            if submit is None:
                 continue
-            if tools_used >= cfg.planner_max_tools:
-                obs = "Tool budget used up. Call submit_plan now."
-            elif call["name"] not in allowed:
-                obs = f"TOOL ERROR: {call['name']!r} is not available; use one of {allowed} or submit_plan"
-            else:
-                obs = rt.tools.call("planner", call["name"], call["arguments"])
-                tools_used += 1
-            # Observation masking: keep the tool result short in the working context.
-            messages.append({"role": "tool", "tool_call_id": call["id"], "name": call["name"], "content": obs[:1200]})
+            raw = plan_argument(submit["arguments"])
+            good, issues = validate_plan(raw, t["criteria"])
+            rt.trace.add(Event("planner", "gate", "plan_validation", ok=not issues,
+                               detail=("; ".join(issues) + f" | sent: {json.dumps(submit['arguments'])[:120]}")[:300]))
+            if not issues:
+                plan = good
+                break
+            attempts += 1
+            if attempts >= 2:
+                plan = good if good else None
+                break
+            messages.append({"role": "tool", "tool_call_id": submit["id"], "name": "submit_plan",
+                             "content": "REJECTED by the plan validator: " + "; ".join(issues) +
+                                        '. Call submit_plan again with {"plan": [ {case}, ... ]}.'})
         used_fallback = False
         if not plan:
             plan = fallback_plan(state)
@@ -564,13 +648,25 @@ def build_graph(rt: Runtime):
                 if v["verdict"] in ("test_bug", "missing_case"):
                     todo[v["test"]] = v.get("fix_instruction") or v.get("reason", "")
         blocked = state.get("blocked_hide_attempts", 0)
-        new_tests = []
+        verdict_by_test = {v["test"]: v for v in state.get("verdicts", [])} if not state.get("lint_issues") else {}
+        plan_by_crit = {}
+        for c in state.get("plan") or []:
+            plan_by_crit.setdefault(c["criterion"], c)
+        new_tests, auto = [], 0
         for test in tests:
             instr = todo.get(test["name"]) or todo.get("*")
             if not instr:
                 new_tests.append(test)
                 continue
             crit_text = t["criteria"].get(test.get("criterion"), "")
+            case = plan_by_crit.get(test.get("criterion"))
+            repaired = auto_repair(test, verdict_by_test.get(test["name"], {}), crit_text,
+                                   case["endpoint"] if case else None)
+            if repaired:
+                auto += 1
+                rt.trace.add(Event("fix", "gate", "auto_repair", detail=test["name"][:60]))
+                new_tests.append(repaired)
+                continue
             method, path = test["steps"][-1].get("method", "GET"), test["steps"][-1].get("path", "/")
             info = rt.tools.call("fix", "get_endpoint", {"method": method, "path": path})
             system = P.FIXER_SYSTEM.format(dsl=DSL_REFERENCE, domain=P.DOMAIN_NOTES)
@@ -591,7 +687,8 @@ def build_graph(rt: Runtime):
             new_tests.append(fixed or test)
         suite["tests"] = new_tests
         return {"suite_yaml": yaml.safe_dump(suite, sort_keys=False), "iteration": state.get("iteration", 0) + 1,
-                "blocked_hide_attempts": blocked, "log": [f"fix: repaired {len(todo)} tests (iteration {state.get('iteration', 0) + 1})"]}
+                "blocked_hide_attempts": blocked,
+                "log": [f"fix: repaired {len(todo)} tests, {auto} deterministically (iteration {state.get('iteration', 0) + 1})"]}
 
     # -- run + critic ----------------------------------------------------------------------------
     def run(state: State) -> dict:
@@ -605,7 +702,8 @@ def build_graph(rt: Runtime):
                          "failing_step": next((k for k, s in enumerate(r.steps, 1) if s.failures), None),
                          "n_steps": len(r.steps),
                          "failure": next((s.failures for s in r.steps if s.failures), []) or ([r.error] if r.error else []),
-                         "passed_before_fix": before[i].passed if before else None})
+                         "passed_before_fix": before[i].passed if before else None,
+                         "detail": next((s.body.get("detail") for s in r.steps if s.failures and isinstance(s.body, dict)), None)})
         passed = sum(1 for r in rows if r["passed"])
         rt.trace.add(Event("run", "tool", "sandbox_run", ok=passed == len(rows),
                            detail=f"{passed}/{len(rows)} pass on build {sorted(state.get('build_bugs', [])) or 'clean'}"))
@@ -645,7 +743,25 @@ def build_graph(rt: Runtime):
                                  "fix_instruction": f"Step {r['failing_step']} failed ({failure_text}). Fix the setup so the "
                                                     "call can succeed; see the team conventions."})
                 continue
+            body_detail = str(r.get("detail") or "").lower()
+            pre = next((msg for msg in PRECONDITION_ERRORS if msg in body_detail and msg not in crit.lower()), None)
+            if pre:
+                # The API refused because the test skipped a precondition (known fixture error), not a product bug.
+                verdicts.append({"test": r["name"], "verdict": "test_bug", "source": "rule:precondition",
+                                 "reason": f"API answered {pre!r}: {PRECONDITION_ERRORS[pre]}",
+                                 "fix_instruction": PRECONDITION_ERRORS[pre]})
+                continue
             evidence, unstated = evidence_for(r["failure"], crit)
+            sent = json.dumps([s.get("json") for s in suite_tests.get(r["name"], {}).get("steps", [])] +
+                              [s.get("path") for s in suite_tests.get(r["name"], {}).get("steps", [])])
+            unsent = [e for e in evidence if re.search(r"= ([A-Z][A-Z0-9]{3,})$", e)
+                      and re.search(r"= ([A-Z][A-Z0-9]{3,})$", e).group(1) not in sent]
+            if unsent:
+                verdicts.append({"test": r["name"], "verdict": "test_bug", "source": "rule:unsent_input",
+                                 "reason": "expects " + "; ".join(unsent) + " but the request never sends it",
+                                 "fix_instruction": "Send the value in the request body of the last step, e.g. "
+                                                    '"json": {"discount_code": "..."}; assert the effect stated in the criterion.'})
+                continue
             if unstated:
                 # The test asserts something the criterion never states: fix the test, do not blame the API.
                 verdicts.append({"test": r["name"], "verdict": "test_bug", "source": "rule:unstated_assertion",
@@ -676,12 +792,17 @@ def build_graph(rt: Runtime):
                                  "reason": failure_text, "fix_instruction": failure_text})
         counts = {v: sum(1 for x in verdicts if x["verdict"] == v) for v in ("pass", "test_bug", "product_bug")}
         rt.trace.add(Event("critic", "gate", "verdicts", ok=counts["test_bug"] == 0, detail=json.dumps(counts)))
-        return {"verdicts": verdicts, "rechecked": rechecked, "log": [f"critic: {counts}"]}
+        signature = json.dumps(sorted((v["test"], v.get("reason", "")[:80]) for v in verdicts if v["verdict"] == "test_bug"))
+        no_progress = counts["test_bug"] > 0 and signature == state.get("failure_signature")
+        if no_progress:
+            rt.trace.trip("loop detected: the same failures after a fix")
+        return {"verdicts": verdicts, "rechecked": rechecked, "failure_signature": signature,
+                "no_progress": no_progress, "log": [f"critic: {counts}" + (" (no progress)" if no_progress else "")]}
 
     def after_critic(state: State) -> str:
         if not any(v["verdict"] == "test_bug" for v in state["verdicts"]):
             return "outcome"
-        if state.get("iteration", 0) < cfg.max_iterations:
+        if state.get("iteration", 0) < cfg.max_iterations and not state.get("no_progress"):
             return "fix"
         if state.get("trial", 0) + 1 < cfg.max_trials and state["route"] != "access_control":
             return "reflect"
@@ -708,7 +829,7 @@ def build_graph(rt: Runtime):
         nxt = TIERS[min(TIERS.index(tier) + 1, len(TIERS) - 1)] if tier in TIERS else "L"
         rt.trace.add(Event("reflect", "gate", "reflexion_trial", detail=f"trial {state.get('trial', 0) + 1}; tier {tier}->{nxt}; lesson: {str(lesson_text)[:80]}"))
         return {"trial": state.get("trial", 0) + 1, "iteration": 0, "model_tier": nxt, "cases": [RESET],
-                "replaced_tests": [RESET], "log": [f"reflect: lesson stored, trial {state.get('trial', 0) + 1}"]}
+                "replaced_tests": [RESET], "failure_signature": "", "no_progress": False, "log": [f"reflect: lesson stored, trial {state.get('trial', 0) + 1}"]}
 
     # -- endings -------------------------------------------------------------------------------
     def outcome(state: State) -> dict:
