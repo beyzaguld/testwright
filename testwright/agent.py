@@ -90,6 +90,7 @@ class State(TypedDict, total=False):
     rechecked: list[str]           # tests whose "product bug" evidence already survived one repair attempt
     failure_signature: str         # loop detection: identical failures twice in a row = no progress
     no_progress: bool
+    skeleton_swapped: bool         # the deterministic skeleton swap was already used in this trial
     lessons: list[str]
     outcome: dict
     log: Annotated[list, operator.add]
@@ -245,9 +246,20 @@ def evidence_for(failures: list[str], criterion_text: str) -> tuple[list[str], l
 def criterion_literals(text: str) -> set[str]:
     """Concrete values a test for this criterion should use: numbers (not status codes), CODES, ids."""
     status = {str(s) for s in statuses_in(text)}
-    lits = {n for n in re.findall(r"(?<![\w.])(\d+(?:\.\d+)?)(?![\w.])", text) if n not in status}
+    lits = {_num(n) for n in re.findall(r"(?<![\w.])(\d+(?:\.\d+)?)(?![\w.])", text) if n not in status}
     lits |= set(re.findall(r"\b([A-Z][A-Z0-9]{3,})\b", text))
     return lits
+
+
+def _num(n: str) -> str:
+    """Canonical number text, so 30 and 30.0 count as the same literal."""
+    return n.rstrip("0").rstrip(".") if "." in n else n
+
+
+def literals_used(lits: set[str], blob: str) -> set[str]:
+    present = {_num(n) for n in re.findall(r"(?<![\w.])(\d+(?:\.\d+)?)(?![\w.])", blob)}
+    present |= set(re.findall(r"\b([A-Z][A-Z0-9]{3,})\b", blob))
+    return lits & present
 
 
 def stated_outcomes(criterion_text: str) -> dict:
@@ -267,7 +279,58 @@ def stated_outcomes(criterion_text: str) -> dict:
         pos = re.search(r"\b(?:returns|contains|shows|includes|lists) (?:the )?([A-Z][a-z]+(?: [a-z]+)?)", criterion_text)
         if pos:
             out["items_contain"] = {"name": pos.group(1)}
+    if "items_contain" not in out and "items_not_contain" not in out and compose_steps(criterion_text) \
+            and re.search(r"\b(contains?|appears?|shows?|includes?|lists?)\b", criterion_text) \
+            and re.search(r"\border\b", criterion_text):
+        # Scenario criteria talk about "that order": the order saved by the place-order step.
+        negated = re.search(r"(?:does not|doesn't|do not) (?:contain|appear|show|include|list)", criterion_text)
+        out["items_not_contain" if negated else "items_contain"] = {"id": "${oid}"}
     return out
+
+
+def criterion_endpoint(criterion_text: str) -> str | None:
+    """The endpoint a criterion points at: one it names ("GET /orders") or a sub-resource action it
+    describes ("Cancelling ..." -> POST /orders/{order_id}/cancel). None when the text is not specific."""
+    spec = default_spec()
+    m = re.search(r"\b(GET|POST|PUT|PATCH|DELETE) (/[\w/{}$]*)", criterion_text)
+    if m:
+        ep = spec.find(m.group(1), m.group(2))
+        return ep.key if ep else None
+    for ep in spec.endpoints:
+        segs = ep.path.strip("/").split("/")
+        if len(segs) >= 3 and segs[-2].startswith("{") and not segs[-1].startswith("{") \
+                and re.search(rf"\b{re.escape(segs[-1][:5])}", criterion_text, re.I):
+            return ep.key
+    return None
+
+
+def criterion_query(criterion_text: str, endpoint_key: str) -> dict:
+    """Query parameters of the endpoint that the criterion names with a value (max_price 30, status=active)."""
+    ep = default_spec().get(endpoint_key)
+    out = {}
+    for p in (ep.params if ep else []):
+        if p.get("in") != "query":
+            continue
+        m = re.search(rf"\b{re.escape(p['name'])}\s*(?:=|of|is)?\s*([\w.]+)", criterion_text)
+        if m:
+            v = m.group(1).rstrip(".")
+            out[p["name"]] = (float(v) if "." in v else int(v)) if re.fullmatch(r"\d+(\.\d+)?", v) else v
+    return out
+
+
+def missing_query(test: dict, criterion_text: str) -> dict:
+    steps = test.get("steps") or []
+    if not steps:
+        return {}
+    last = steps[-1]
+    ep = default_spec().find(last.get("method", ""), str(last.get("path", "")).split("?")[0])
+    if ep is None:
+        return {}
+    want = criterion_query(criterion_text, ep.key)
+    sent = {k: str(v) for k, v in (last.get("query") or {}).items()}
+    if "?" in str(last.get("path", "")):
+        sent.update(dict(kv.split("=", 1) for kv in str(last["path"]).split("?", 1)[1].split("&") if "=" in kv))
+    return {k: v for k, v in want.items() if _num(str(sent.get(k, ""))) != _num(str(v))}
 
 
 def missing_outcomes(test: dict, criterion_text: str) -> dict:
@@ -303,12 +366,15 @@ def alignment_problems(test: dict, case: dict | None, criterion_text: str) -> li
     lits = criterion_literals(criterion_text)
     if lits:
         blob = json.dumps(test.get("steps", []))
-        used = {l for l in lits if re.search(rf"(?<![\w.]){re.escape(l)}(?![\w.])", blob)}
+        used = literals_used(lits, blob)
         if len(used) * 2 < len(lits):
             problems.append(f"use the values from the criterion: {sorted(lits - used)}")
     miss = missing_outcomes(test, criterion_text)
     if miss:
         problems.append(f"assert the outcome the criterion states in the last step: {json.dumps(miss)}")
+    q = missing_query(test, criterion_text)
+    if q:
+        problems.append(f"send the query parameters the criterion names in the last step: \"query\": {json.dumps(q)}")
     return problems
 
 
@@ -353,6 +419,14 @@ def skeleton_test(case: dict, criterion_text: str = "") -> dict:
             path = re.sub(r"\{[^}]+\}", "1", path)
     ep = default_spec().find(method, path)
     step = {"method": method, "path": path, "expect": {"status": int(case.get("expected_status") or 200)}}
+    if criterion_query(criterion_text, case["endpoint"]):
+        step["query"] = criterion_query(criterion_text, case["endpoint"])
+    want = stated_outcomes(criterion_text)
+    if "json" in want and case["endpoint"] != "GET /products":
+        step["expect"]["json"] = want["json"]
+    for key in ("items_contain", "items_not_contain"):
+        if key in want and "${" not in json.dumps(want[key]):
+            step["expect"][key] = want[key]
     if user != "anonymous" and (ep is None or ep.auth or user in criterion_text.lower()):
         step["as"] = user
     if ep and ep.body_schema:
@@ -417,6 +491,13 @@ def auto_repair(test: dict, verdict: dict, criterion_text: str, endpoint_key: st
                     e.setdefault("json", {}).update(val)
                 else:
                     e[key] = val
+            changed = True
+    if verdict.get("source") == "rule:alignment" and "query parameters" in verdict.get("reason", "") and t["steps"]:
+        q = missing_query(t, criterion_text)
+        if q:
+            last = t["steps"][-1]
+            last["path"] = str(last.get("path", "")).split("?")[0]
+            last["query"] = {**(last.get("query") or {}), **q}
             changed = True
     reason = verdict.get("reason", "")
     if ("cart is empty" in reason or "status 400" in reason or "cannot save" in reason) and endpoint_key \
@@ -498,6 +579,9 @@ def build_graph(rt: Runtime):
                 issues.append(f"{c['id']}: endpoint {c.get('endpoint')!r} is not in the spec (copy METHOD /path exactly)")
                 continue
             c["endpoint"] = ep.key
+            named = criterion_endpoint(criteria[c["criterion"]])
+            if named and named != ep.key:
+                c["endpoint"] = named  # the criterion says which endpoint it is about; trust it over the model
             if c.get("category") not in CATEGORIES:
                 c["category"] = "happy_path"
             try:
@@ -520,7 +604,7 @@ def build_graph(rt: Runtime):
             category = "regression" if route == "bug_fix" else (
                 "negative" if st and st[0] >= 400 else "happy_path")
             plan.append({"id": f"C{i}", "criterion": ac, "category": category,
-                         "endpoint": ep[0].key if ep else spec.endpoints[0].key,
+                         "endpoint": criterion_endpoint(text) or (ep[0].key if ep else spec.endpoints[0].key),
                          "goal": text[:80], "expected_status": st[0] if st else 200})
         return plan
 
@@ -742,6 +826,29 @@ def build_graph(rt: Runtime):
         for c in state.get("plan") or []:
             plan_by_crit.setdefault(c["criterion"], c)
         new_tests, auto = [], 0
+        swap = not state.get("lint_issues") and (state.get("no_progress") or state.get("iteration", 0) >= cfg.max_iterations)
+        if swap:
+            # The LLM repair loop is stuck: replace each stuck test with the deterministic skeleton built from
+            # the fixture and step libraries (one per criterion), then let the runner and critic judge it.
+            swapped_crit = set()
+            for test in tests:
+                if not todo.get(test["name"]):
+                    new_tests.append(test)
+                    continue
+                ac = test.get("criterion")
+                case = plan_by_crit.get(ac) or {"id": test["name"], "criterion": ac, "endpoint":
+                                                criterion_endpoint(t["criteria"].get(ac, "")) or "GET /products"}
+                if ac in swapped_crit:
+                    continue
+                swapped_crit.add(ac)
+                sk = skeleton_test({**case, "criterion": ac}, t["criteria"].get(ac, ""))
+                sk["name"] = test["name"]
+                new_tests.append(sk)
+                rt.trace.add(Event("fix", "gate", "skeleton_swap", detail=test["name"][:60]))
+            suite["tests"] = new_tests
+            return {"suite_yaml": yaml.safe_dump(suite, sort_keys=False), "iteration": state.get("iteration", 0) + 1,
+                    "skeleton_swapped": True, "no_progress": False,
+                    "log": [f"fix: swapped {len(swapped_crit)} stuck tests for skeletons"]}
         for test in tests:
             instr = todo.get(test["name"]) or todo.get("*")
             if not instr:
@@ -914,6 +1021,8 @@ def build_graph(rt: Runtime):
             return "outcome"
         if state.get("iteration", 0) < cfg.max_iterations and not state.get("no_progress"):
             return "fix"
+        if not state.get("skeleton_swapped") and state["route"] != "access_control":
+            return "fix"  # one last deterministic repair: swap the stuck tests for fixture-built skeletons
         if state.get("trial", 0) + 1 < cfg.max_trials and state["route"] != "access_control":
             return "reflect"
         rt.trace.trip(f"iterations {cfg.max_iterations} and trials {cfg.max_trials} used")
@@ -939,7 +1048,7 @@ def build_graph(rt: Runtime):
         nxt = TIERS[min(TIERS.index(tier) + 1, len(TIERS) - 1)] if tier in TIERS else "L"
         rt.trace.add(Event("reflect", "gate", "reflexion_trial", detail=f"trial {state.get('trial', 0) + 1}; tier {tier}->{nxt}; lesson: {str(lesson_text)[:80]}"))
         return {"trial": state.get("trial", 0) + 1, "iteration": 0, "model_tier": nxt, "cases": [RESET],
-                "replaced_tests": [RESET], "failure_signature": "", "no_progress": False, "log": [f"reflect: lesson stored, trial {state.get('trial', 0) + 1}"]}
+                "replaced_tests": [RESET], "failure_signature": "", "no_progress": False, "skeleton_swapped": False, "log": [f"reflect: lesson stored, trial {state.get('trial', 0) + 1}"]}
 
     # -- endings -------------------------------------------------------------------------------
     def outcome(state: State) -> dict:

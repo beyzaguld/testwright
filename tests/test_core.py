@@ -138,3 +138,26 @@ def test_graph_low_confidence_falls_back_to_human(tmp_path):
                  memory=EpisodicMemory(tmp_path / "m.jsonl"), queue=ApprovalQueue(tmp_path))
     final = run_ticket({"id": "T", "title": "x", "criteria": {"AC1": "y"}}, rt)
     assert final["route"] == "human_review" and final["outcome"]["status"] == "escalated"
+
+
+def test_criterion_endpoint_and_query():
+    from testwright.agent import criterion_endpoint, criterion_query, missing_query
+    assert criterion_endpoint("Cancelling a newly placed order returns 200.") == "POST /orders/{order_id}/cancel"
+    assert criterion_endpoint("GET /products with max_price 30 returns the French press.") == "GET /products"
+    assert criterion_query("GET /orders with status=active.", "GET /orders") == {"status": "active"}
+    test = {"steps": [{"method": "GET", "path": "/products", "expect": {"status": 200}}]}
+    assert missing_query(test, "GET /products with max_price 30 returns X") == {"max_price": 30}
+    test["steps"][0]["query"] = {"max_price": 30.0}
+    assert missing_query(test, "GET /products with max_price 30 returns X") == {}
+
+
+def test_scenario_outcome_and_skeleton_runs():
+    from testwright.agent import skeleton_test, stated_outcomes
+    from testwright.dsl import Suite
+    from testwright.sandbox import run_suite
+    crit = "After alice places an order and cancels it, GET /orders with status=active does not contain that order."
+    assert stated_outcomes(crit) == {"items_not_contain": {"id": "${oid}"}}
+    sk = skeleton_test({"id": "C1", "criterion": "AC1", "endpoint": "GET /orders", "expected_status": 200}, crit)
+    suite = Suite.model_validate({"ticket": "T", "tests": [sk]})
+    assert run_suite(suite, set())[0].passed
+    assert not run_suite(suite, {"B11_CANCELLED_LISTED_AS_ACTIVE"})[0].passed
