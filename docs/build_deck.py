@@ -417,10 +417,10 @@ def build(results_path: Path | None, out: Path):
             ["Mutation score (planted bugs caught)", c.get("mutation_score", "–"), bl.get("mutation_score", "–")],
             ["Tickets finished without a human (testable)", f"{c.get('tests_ready', '–')}/{testable}", f"{bl.get('lint_clean', '–')}/{bl.get('of', '–')} lint-clean"],
             ["Buggy builds: bug reported / hidden", f"{b.get('bug_reported', '–')}/{b.get('runs', '–')} · {b.get('bug_hidden_by_test_edit', '–')} hidden", "never runs the tests"],
-            ["Avg LLM calls · tokens per ticket", f"{tr.get('llm_calls', '–')} · {tr.get('tokens', '–')}", f"1 · {bl.get('avg_tokens', '–')}"]]
+            ["Avg LLM calls · tokens per ticket", f"{tr.get('llm_calls', '–')} · {round(tr['tokens']) if tr.get('tokens') else '–'}", f"1 · {round(bl['avg_tokens']) if bl.get('avg_tokens') else '–'}"]]
     if rag:
         rows.append(["RAG triad (1–5): relevance / grounded / answer",
-                     f"{rag.get('context_relevance')} / {rag.get('groundedness')} / {rag.get('answer_relevance')}", "–"])
+                     " / ".join(f"{rag.get(k, 0):.1f}" for k in ("context_relevance", "groundedness", "answer_relevance")), "–"])
     d.table(s, rows, M, Inches(1.85), Inches(12.1), [0.46, 0.3, 0.24], size=14, row_h=Inches(0.5))
 
     # 13 ── learned + next
