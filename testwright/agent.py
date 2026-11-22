@@ -222,7 +222,10 @@ def evidence_for(failures: list[str], criterion_text: str) -> tuple[list[str], l
             continue
         m = re.match(r"detail does not contain '(.+)'", f)
         if m:
-            (evidence if m.group(1).lower() in crit else unstated).append(f"message {m.group(1)!r}")
+            # Only a message the ticket quotes is evidence; words that merely occur in the prose are not.
+            quoted = [q.lower() for q in re.findall(r'"([^"]+)"', criterion_text)]
+            stated = any(m.group(1).lower() in q or q in m.group(1).lower() for q in quoted)
+            (evidence if stated else unstated).append(f"message {m.group(1)!r}")
             continue
         m = re.match(r"(.+?): expected (.+?), got (.+)", f)
         if m:
@@ -471,6 +474,12 @@ def auto_repair(test: dict, verdict: dict, criterion_text: str, endpoint_key: st
             if "status" in e and e["status"] not in statuses_in(criterion_text) and step is t["steps"][-1] \
                     and "expected status" in verdict.get("reason", "") and statuses_in(criterion_text):
                 e["status"] = sorted(statuses_in(criterion_text))[0]
+                changed = True
+            got = re.search(r"expected status (\d+), got (\d+)", verdict.get("reason", ""))
+            if got and step is t["steps"][-1] and not statuses_in(criterion_text) \
+                    and int(got.group(1)) // 100 == int(got.group(2)) // 100 == 2:
+                # The criterion states no status: any success code of the same class is acceptable.
+                e["status"] = int(got.group(2))
                 changed = True
     if verdict.get("source") == "rule:unstated_assertion":
         for step in t["steps"]:

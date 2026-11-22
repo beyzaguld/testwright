@@ -173,3 +173,15 @@ def test_error_response_items_assertion_is_repaired():
     assert any("not items" in p for p in probs)
     fixed = auto_repair(test, {"source": "rule:alignment", "reason": "; ".join(probs)}, crit, "POST /orders")
     assert fixed["steps"][-1]["expect"] == {"status": 400, "detail_contains": "expired"}
+
+
+def test_unquoted_message_is_not_evidence_and_unstated_success_status_is_repaired():
+    from testwright.agent import auto_repair, evidence_for
+    ev, un = evidence_for(["detail does not contain 'Unknown code'"], "An unknown code is rejected with 404.")
+    assert not ev and un
+    ev, _ = evidence_for(["detail does not contain 'expired'"], 'rejected with 400 and a message containing "expired".')
+    assert ev
+    test = {"name": "t", "steps": [{"method": "POST", "path": "/orders", "expect": {"status": 200}}]}
+    fixed = auto_repair(test, {"source": "rule:unstated_assertion", "reason": "asserts values the criterion does not "
+                               "state: expected status 200, got 201"}, "Placing an order reduces the total.", "POST /orders")
+    assert fixed["steps"][-1]["expect"]["status"] == 201

@@ -100,6 +100,20 @@ flowchart TD
 
    A rejected test goes back to the model once with the reasons. After that, a deterministic skeleton is used.
 
+## Current results
+
+Final benchmark run `runs/eval/full4` (Qwen2.5-3B local, 12 tickets, 8 buggy builds). The details and the threats to validity are in `docs/progress_report.md`, Section 4.
+
+| Metric | Testwright | One-shot baseline |
+|---|---|---|
+| Routing accuracy | 12/12 | — |
+| Testable tickets with tests ready, no false bug report | 10/10 | — |
+| Mutation score (planted bugs killed) | 11/11 | 1/11 |
+| Buggy builds: bug reported · hidden | 8/8 · 0 | — |
+| LLM calls per ticket | 5.9 | 1 |
+
+These numbers come from the same tickets we debugged on, so they are optimistic. Evaluation on unseen tickets (EvoMaster Benchmark) is the next step.
+
 ## Quick start
 
 ```bash
