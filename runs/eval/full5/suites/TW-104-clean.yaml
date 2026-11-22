@@ -1,0 +1,37 @@
+ticket: TW-104
+tests:
+- name: 'orders_cancel.yaml :: customer cancels shipped order :: POST /orders/100/cancel'
+  criterion: AC1
+  category: negative
+  steps:
+  - method: POST
+    path: /orders/100/cancel
+    expect:
+      status: 409
+    as: bob
+- name: 'orders_cancel.yaml :: customer cancels own placed order :: POST /orders'
+  criterion: AC2
+  category: happy_path
+  steps:
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 2
+    expect:
+      status: 201
+  - as: alice
+    method: POST
+    path: /orders
+    expect:
+      status: 201
+    save:
+      oid: id
+  - method: POST
+    path: /orders/${oid}/cancel
+    expect:
+      status: 200
+      json:
+        status: cancelled
+    as: alice

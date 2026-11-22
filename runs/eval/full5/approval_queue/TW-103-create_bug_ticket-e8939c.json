@@ -1,0 +1,12 @@
+{
+  "id": "TW-103-create_bug_ticket-e8939c",
+  "action": "create_bug_ticket",
+  "ticket": "TW-103",
+  "status": "AWAITING_APPROVAL",
+  "reason": "files a bug for the development team",
+  "payload": {
+    "title": "TW-103: alice GET /orders/100 -> 403 fails (expected status 403, got 200)",
+    "evidence": "test 'alice GET /orders/100 -> 403' (AC2, auth): FAIL\n  step 1: GET /orders/100 -> 200 (expected 403) status 200 != 403 | body {\"id\": 100, \"items\": [{\"product_id\": 1, \"quantity\": 1}], \"total\": 12.5, \"status\": \"shipped\", \"discount_code\": null}"
+  },
+  "created_at": 1795327012.37618
+}

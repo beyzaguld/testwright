@@ -1,0 +1,51 @@
+ticket: TW-109
+tests:
+- name: Filter products by maximum price - AC1
+  category: happy_path
+  criterion: GET /products with max_price 30 returns the French press (price 30.0)
+  steps:
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: French press
+      price: 30.0
+      stock: 100
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: Grinder
+      price: 80.0
+      stock: 100
+  - as: admin
+    method: GET
+    path: /products?max_price=30
+- name: Filter products by maximum price - AC2
+  category: happy_path
+  criterion: GET /products with max_price 30 does not return the Grinder (price 80.0)
+  steps:
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: French press
+      price: 30.0
+      stock: 100
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: Grinder
+      price: 80.0
+      stock: 100
+  - as: admin
+    method: GET
+    path: /products?max_price=30
+    expect:
+      status: 200
+      json:
+        items:
+        - name: French press
+          price: 30.0
+          stock: 100

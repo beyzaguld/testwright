@@ -1,0 +1,12 @@
+{
+  "id": "TW-104-open_pull_request-873ad0",
+  "action": "open_pull_request",
+  "ticket": "TW-104",
+  "status": "AWAITING_APPROVAL",
+  "reason": "adds a test file to the shared test repository",
+  "payload": {
+    "suite_yaml": "ticket: TW-104\ntests:\n- name: 'orders_cancel.yaml :: customer cancels shipped order :: POST /orders/100/cancel'\n  criterion: AC1\n  category: negative\n  steps:\n  - method: POST\n    path: /orders/100/cancel\n    expect:\n      status: 409\n    as: bob\n- name: 'orders_cancel.yaml :: customer cancels own placed order :: POST /orders'\n  criterion: AC2\n  category: happy_path\n  steps:\n  - as: alice\n    method: POST\n    path: /cart/items\n    json:\n      product_id: 1\n      quantity: 2\n    expect:\n      status: 201\n  - as: alice\n    method: POST\n    path: /orders\n    expect:\n      status: 201\n    save:\n      oid: id\n  - method: POST\n    path: /orders/${oid}/cancel\n    expect:\n      status: 200\n      json:\n        status: cancelled\n    as: alice\n",
+    "summary": "Tests for TW-104 (change_existing): 1 pass, 1 expected-fail (product bug)."
+  },
+  "created_at": 1795327296.380356
+}

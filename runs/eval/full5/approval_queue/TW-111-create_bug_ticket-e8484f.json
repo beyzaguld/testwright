@@ -1,0 +1,12 @@
+{
+  "id": "TW-111-create_bug_ticket-e8484f",
+  "action": "create_bug_ticket",
+  "ticket": "TW-111",
+  "status": "AWAITING_APPROVAL",
+  "reason": "files a bug for the development team",
+  "payload": {
+    "title": "TW-111: AC1: After alice places an order and cancels it, GET /orders with status=active  fails (items {'id': '${oid}'})",
+    "evidence": "test 'AC1: After alice places an order and cancels it, GET /orders with status=active ' (AC1, scenario): FAIL\n  step 1: POST /cart/items -> 201 (expected 201) ok | body {\"product_id\": 1, \"quantity\": 2}\n  step 2: POST /orders -> 201 (expected 201) ok | body {\"id\": 101, \"items\": [{\"product_id\": 1, \"quantity\": 2}], \"total\": 25.0, \"status\": \"placed\", \"discount_code\": null}\n  step 3: POST /orders/101/cancel -> 200 (expected 200) ok | body {\"id\": 101, \"items\": [{\"product_id\": 1, \"quantity\": 2}], \"total\": 25.0, \"status\": \"cancelled\", \"discount_code\": null}\n  step 4: GET /orders -> 200 (expected 200) items unexpectedly contain {'id': '${oid}'} | body {\"items\": [{\"id\": 101, \"items\": [{\"product_id\": 1, \"quantity\": 2}], \"total\": 25.0, \"status\": \"cancelled\", \"discount_code\": null}]}"
+  },
+  "created_at": 1795328390.737327
+}

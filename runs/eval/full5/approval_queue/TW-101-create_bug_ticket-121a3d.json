@@ -1,0 +1,12 @@
+{
+  "id": "TW-101-create_bug_ticket-121a3d",
+  "action": "create_bug_ticket",
+  "ticket": "TW-101",
+  "status": "AWAITING_APPROVAL",
+  "reason": "files a bug for the development team",
+  "payload": {
+    "title": "TW-101: AC1: Placing an order with a valid code (WELCOME10, 10%) reduces the total by 10 fails (total = 22.5)",
+    "evidence": "test 'AC1: Placing an order with a valid code (WELCOME10, 10%) reduces the total by 10' (AC1, happy_path): FAIL\n  step 1: POST /cart/items -> 201 (expected 201) ok | body {\"product_id\": 1, \"quantity\": 2}\n  step 2: POST /orders -> 201 (expected 201) total: expected 22.5, got 20.25 | body {\"id\": 101, \"items\": [{\"product_id\": 1, \"quantity\": 2}], \"total\": 20.25, \"status\": \"placed\", \"discount_code\": \"WELCOME10\"}"
+  },
+  "created_at": 1795326800.38357
+}

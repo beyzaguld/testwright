@@ -1,0 +1,12 @@
+{
+  "id": "TW-105-open_pull_request-a8db5d",
+  "action": "open_pull_request",
+  "ticket": "TW-105",
+  "status": "AWAITING_APPROVAL",
+  "reason": "adds a test file to the shared test repository",
+  "payload": {
+    "suite_yaml": "ticket: TW-105\ntests:\n- name: orders_cancel.yaml\n  criterion: AC1\n  category: regression\n  steps:\n  - as: alice\n    method: POST\n    path: /orders\n    json:\n      discount_code: ''\n    expect:\n      status: 400\n      json:\n        detail: cart is empty\n      detail_contains: cart is empty\n- name: C1\n  criterion: AC1\n  category: regression\n  steps:\n  - as: alice\n    method: POST\n    path: /orders\n    json:\n      discount_code: ''\n    expect:\n      status: 400\n      json:\n        detail: cart is empty\n      detail_contains: cart is empty\n- name: C1 (2)\n  criterion: AC1\n  category: regression\n  steps:\n  - method: POST\n    path: /orders\n    expect:\n      status: 400\n      detail_contains: cart is empty\n    as: alice\n    json:\n      discount_code: POST\n- name: C1 (3)\n  criterion: AC1\n  category: regression\n  steps:\n  - method: POST\n    path: /orders\n    expect:\n      status: 400\n      detail_contains: cart is empty\n    as: alice\n    json:\n      discount_code: POST\n",
+    "summary": "Tests for TW-105 (bug_fix): 4 pass, 0 expected-fail (product bug)."
+  },
+  "created_at": 1795327477.770665
+}

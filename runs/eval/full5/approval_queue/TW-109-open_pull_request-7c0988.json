@@ -1,0 +1,12 @@
+{
+  "id": "TW-109-open_pull_request-7c0988",
+  "action": "open_pull_request",
+  "ticket": "TW-109",
+  "status": "AWAITING_APPROVAL",
+  "reason": "adds a test file to the shared test repository",
+  "payload": {
+    "suite_yaml": "ticket: TW-109\ntests:\n- name: 'AC1: GET /products with max_price 30 returns the French press (price 30.0)'\n  criterion: AC1\n  category: happy_path\n  steps:\n  - method: GET\n    path: /products\n    expect:\n      status: 200\n      items_contain:\n        name: French press\n    query:\n      max_price: 30\n- name: 'AC2: GET /products with max_price 30 does not return the Grinder (price 80.0)'\n  criterion: AC2\n  category: negative\n  steps:\n  - method: GET\n    path: /products\n    expect:\n      status: 200\n      items_not_contain:\n        name: Grinder\n    query:\n      max_price: 30\n",
+    "summary": "Tests for TW-109 (new_feature): 1 pass, 1 expected-fail (product bug)."
+  },
+  "created_at": 1795327793.579595
+}

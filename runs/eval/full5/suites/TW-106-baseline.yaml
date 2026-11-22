@@ -1,0 +1,47 @@
+ticket: TW-106
+tests:
+- name: Admin creates a valid product
+  category: happy_path
+  criterion: Admin role
+  steps:
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: Coffee beans
+      price: 12.5
+      stock: 100
+    expect:
+      status: 201
+      json:
+        id: 1
+        name: Coffee beans
+        price: 12.5
+        stock: 100
+- name: Customer creates a product
+  category: negative
+  criterion: Customer role
+  steps:
+  - as: alice
+    method: POST
+    path: /products
+    json:
+      name: Coffee beans
+      price: 12.5
+      stock: 100
+    expect:
+      status: 403
+      detail_contains: You do not have permission to perform this action.
+- name: Anonymous creates a product
+  category: negative
+  criterion: Anonymous
+  steps:
+  - method: POST
+    path: /products
+    json:
+      name: Coffee beans
+      price: 12.5
+      stock: 100
+    expect:
+      status: 401
+      detail_contains: Authentication credentials were not provided.

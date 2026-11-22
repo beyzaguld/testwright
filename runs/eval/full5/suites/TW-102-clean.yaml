@@ -1,0 +1,41 @@
+ticket: TW-102
+tests:
+- name: Cart quantity limits - AC1
+  criterion: AC1
+  category: happy_path
+  steps:
+  - as: bob
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 10
+    expect:
+      status: 201
+      json:
+        product_id: 1
+        quantity: 10
+- name: Cart quantity limits - AC2
+  criterion: AC2
+  category: negative
+  steps:
+  - as: bob
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 11
+    expect:
+      status: 422
+- name: Cart quantity limits - quantity 0 is rejected with 422
+  criterion: AC3
+  category: negative
+  steps:
+  - as: bob
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 0
+    expect:
+      status: 422

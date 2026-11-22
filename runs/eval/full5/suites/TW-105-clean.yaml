@@ -1,0 +1,54 @@
+ticket: TW-105
+tests:
+- name: orders_cancel.yaml
+  criterion: AC1
+  category: regression
+  steps:
+  - as: alice
+    method: POST
+    path: /orders
+    json:
+      discount_code: ''
+    expect:
+      status: 400
+      json:
+        detail: cart is empty
+      detail_contains: cart is empty
+- name: C1
+  criterion: AC1
+  category: regression
+  steps:
+  - as: alice
+    method: POST
+    path: /orders
+    json:
+      discount_code: ''
+    expect:
+      status: 400
+      json:
+        detail: cart is empty
+      detail_contains: cart is empty
+- name: C1 (2)
+  criterion: AC1
+  category: regression
+  steps:
+  - method: POST
+    path: /orders
+    expect:
+      status: 400
+      detail_contains: cart is empty
+    as: alice
+    json:
+      discount_code: POST
+- name: C1 (3)
+  criterion: AC1
+  category: regression
+  steps:
+  - method: POST
+    path: /orders
+    expect:
+      status: 400
+      detail_contains: cart is empty
+    as: alice
+    json:
+      discount_code: POST

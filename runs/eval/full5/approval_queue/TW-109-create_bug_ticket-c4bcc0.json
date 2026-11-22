@@ -1,0 +1,12 @@
+{
+  "id": "TW-109-create_bug_ticket-c4bcc0",
+  "action": "create_bug_ticket",
+  "ticket": "TW-109",
+  "status": "AWAITING_APPROVAL",
+  "reason": "files a bug for the development team",
+  "payload": {
+    "title": "TW-109: AC1: GET /products with max_price 30 returns the French press (price 30.0) fails (items {'name': 'French press'})",
+    "evidence": "test 'AC1: GET /products with max_price 30 returns the French press (price 30.0)' (AC1, happy_path): FAIL\n  step 1: GET /products -> 200 (expected 200) items do not contain {'name': 'French press'} | body {\"items\": [{\"id\": 1, \"name\": \"Coffee beans\", \"price\": 12.5, \"stock\": 100}]}"
+  },
+  "created_at": 1795327793.581585
+}

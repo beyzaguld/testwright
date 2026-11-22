@@ -1,0 +1,12 @@
+{
+  "id": "TW-102-open_pull_request-5e1b36",
+  "action": "open_pull_request",
+  "ticket": "TW-102",
+  "status": "AWAITING_APPROVAL",
+  "reason": "adds a test file to the shared test repository",
+  "payload": {
+    "suite_yaml": "ticket: TW-102\ntests:\n- name: Cart quantity limits - AC1\n  criterion: AC1\n  category: happy_path\n  steps:\n  - as: bob\n    method: POST\n    path: /cart/items\n    json:\n      product_id: 1\n      quantity: 10\n    expect:\n      status: 201\n      json:\n        product_id: 1\n        quantity: 10\n- name: Cart quantity limits - AC2\n  criterion: AC2\n  category: negative\n  steps:\n  - as: bob\n    method: POST\n    path: /cart/items\n    json:\n      product_id: 1\n      quantity: 11\n    expect:\n      status: 422\n- name: Cart quantity limits - quantity 0 is rejected with 422\n  criterion: AC3\n  category: negative\n  steps:\n  - as: bob\n    method: POST\n    path: /cart/items\n    json:\n      product_id: 1\n      quantity: 0\n    expect:\n      status: 422\n",
+    "summary": "Tests for TW-102 (new_feature): 3 pass, 0 expected-fail (product bug)."
+  },
+  "created_at": 1795326888.8472478
+}

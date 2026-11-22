@@ -1,0 +1,64 @@
+ticket: TW-111
+tests:
+- name: 'AC1: After alice places an order and cancels it, GET /orders with status=active '
+  criterion: AC1
+  category: scenario
+  steps:
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 2
+    expect:
+      status: 201
+  - as: alice
+    method: POST
+    path: /orders
+    expect:
+      status: 201
+    save:
+      oid: id
+  - as: alice
+    method: POST
+    path: /orders/${oid}/cancel
+    expect:
+      status: 200
+  - as: alice
+    method: GET
+    path: /orders
+    expect:
+      status: 200
+      items_not_contain:
+        id: ${oid}
+    query:
+      status: active
+- name: 'AC2: A placed order that is not cancelled does appear in GET /orders with
+    status'
+  criterion: AC2
+  category: scenario
+  steps:
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 2
+    expect:
+      status: 201
+  - as: alice
+    method: POST
+    path: /orders
+    expect:
+      status: 201
+    save:
+      oid: id
+  - as: alice
+    method: GET
+    path: /orders
+    expect:
+      status: 200
+      items_contain:
+        id: ${oid}
+    query:
+      status: active

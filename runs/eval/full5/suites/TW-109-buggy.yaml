@@ -1,0 +1,26 @@
+ticket: TW-109
+tests:
+- name: 'AC1: GET /products with max_price 30 returns the French press (price 30.0)'
+  criterion: AC1
+  category: happy_path
+  steps:
+  - method: GET
+    path: /products
+    expect:
+      status: 200
+      items_contain:
+        name: French press
+    query:
+      max_price: 30
+- name: 'AC2: GET /products with max_price 30 does not return the Grinder (price 80.0)'
+  criterion: AC2
+  category: negative
+  steps:
+  - method: GET
+    path: /products
+    expect:
+      status: 200
+      items_not_contain:
+        name: Grinder
+    query:
+      max_price: 30

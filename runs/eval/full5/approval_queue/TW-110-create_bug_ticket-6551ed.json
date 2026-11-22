@@ -1,0 +1,12 @@
+{
+  "id": "TW-110-create_bug_ticket-6551ed",
+  "action": "create_bug_ticket",
+  "ticket": "TW-110",
+  "status": "AWAITING_APPROVAL",
+  "reason": "files a bug for the development team",
+  "payload": {
+    "title": "TW-110: wrong_password_returns_401 fails (expected status 401, got 400)",
+    "evidence": "test 'wrong_password_returns_401' (AC1, negative): FAIL\n  step 1: POST /auth/login -> 400 (expected 401) status 400 != 401 | body {\"detail\": \"invalid credentials\"}"
+  },
+  "created_at": 1795327965.072303
+}

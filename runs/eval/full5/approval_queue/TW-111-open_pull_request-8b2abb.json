@@ -1,0 +1,12 @@
+{
+  "id": "TW-111-open_pull_request-8b2abb",
+  "action": "open_pull_request",
+  "ticket": "TW-111",
+  "status": "AWAITING_APPROVAL",
+  "reason": "adds a test file to the shared test repository",
+  "payload": {
+    "suite_yaml": "ticket: TW-111\ntests:\n- name: 'AC1: After alice places an order and cancels it, GET /orders with status=active '\n  criterion: AC1\n  category: scenario\n  steps:\n  - as: alice\n    method: POST\n    path: /cart/items\n    json:\n      product_id: 1\n      quantity: 2\n    expect:\n      status: 201\n  - as: alice\n    method: POST\n    path: /orders\n    expect:\n      status: 201\n    save:\n      oid: id\n  - as: alice\n    method: POST\n    path: /orders/${oid}/cancel\n    expect:\n      status: 200\n  - as: alice\n    method: GET\n    path: /orders\n    expect:\n      status: 200\n      items_not_contain:\n        id: ${oid}\n    query:\n      status: active\n- name: 'AC2: A placed order that is not cancelled does appear in GET /orders with\n    status'\n  criterion: AC2\n  category: scenario\n  steps:\n  - as: alice\n    method: POST\n    path: /cart/items\n    json:\n      product_id: 1\n      quantity: 2\n    expect:\n      status: 201\n  - as: alice\n    method: POST\n    path: /orders\n    expect:\n      status: 201\n    save:\n      oid: id\n  - as: alice\n    method: GET\n    path: /orders\n    expect:\n      status: 200\n      items_contain:\n        id: ${oid}\n    query:\n      status: active\n",
+    "summary": "Tests for TW-111 (new_feature): 1 pass, 1 expected-fail (product bug)."
+  },
+  "created_at": 1795328390.735414
+}
