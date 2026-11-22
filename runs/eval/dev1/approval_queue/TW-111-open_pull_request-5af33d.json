@@ -1,0 +1,12 @@
+{
+  "id": "TW-111-open_pull_request-5af33d",
+  "action": "open_pull_request",
+  "ticket": "TW-111",
+  "status": "AWAITING_APPROVAL",
+  "reason": "adds a test file to the shared test repository",
+  "payload": {
+    "suite_yaml": "ticket: TW-111\ntests:\n- name: C2\n  criterion: AC1\n  category: scenario\n  steps:\n  - as: alice\n    method: POST\n    path: /cart/items\n    json:\n      product_id: 1\n      quantity: 2\n    expect:\n      status: 201\n  - method: POST\n    path: /orders\n    expect:\n      status: 201\n    as: alice\n    json:\n      discount_code: WELCOME10\n- name: C1\n  criterion: AC2\n  category: happy_path\n  steps:\n  - as: bob\n    method: POST\n    path: /cart/items\n    json:\n      product_id: 1\n      quantity: 2\n    expect:\n      status: 201\n  - as: bob\n    method: GET\n    path: /orders?status=active\n    expect:\n      status: 200\n",
+    "summary": "Tests for TW-111 (new_feature): 2 pass, 0 expected-fail (product bug)."
+  },
+  "created_at": 1795308256.155664
+}

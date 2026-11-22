@@ -1,0 +1,317 @@
+{
+  "ticket": "TW-109",
+  "metrics": {
+    "llm_calls": 7,
+    "tool_calls": 10,
+    "redundant_tool_calls": 0,
+    "tokens": 8189,
+    "latency_s": 119.6,
+    "breaker_trips": 1,
+    "failed_llm_parses": 0
+  },
+  "breaker_trips": [
+    "planner: two turns without a tool call"
+  ],
+  "events": [
+    {
+      "node": "gate",
+      "kind": "gate",
+      "name": "acceptance_criteria_present",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "2 criteria"
+    },
+    {
+      "node": "router",
+      "kind": "llm",
+      "name": "classify_ticket",
+      "ok": true,
+      "tokens_in": 535,
+      "tokens_out": 22,
+      "latency_s": 5.27,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "router",
+      "kind": "route",
+      "name": "new_feature",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "conf=0.9 tier=M new behaviour"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "search_spec",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.001,
+      "detail": "in-process query=Filter products by maximum pri"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "recall_lessons",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.001,
+      "detail": "in-process query=Filter products by maximum pri"
+    },
+    {
+      "node": "planner",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1269,
+      "tokens_out": 361,
+      "latency_s": 32.04,
+      "detail": "mlx tool_calls=['search_spec', 'get_endpoint', 'search_tests', 'recall_lessons']"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "search_spec",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.001,
+      "detail": "in-process query=max_price"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process method=GET,path=/products"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "search_tests",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.011,
+      "detail": "in-process query=max_price"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "recall_lessons",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process query=max_price"
+    },
+    {
+      "node": "planner",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1589,
+      "tokens_out": 134,
+      "latency_s": 20.2,
+      "detail": "mlx tool_calls=[]"
+    },
+    {
+      "node": "planner",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1711,
+      "tokens_out": 134,
+      "latency_s": 19.76,
+      "detail": "mlx tool_calls=[]"
+    },
+    {
+      "node": "breaker",
+      "kind": "gate",
+      "name": "circuit_breaker",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "planner: two turns without a tool call"
+    },
+    {
+      "node": "planner",
+      "kind": "gate",
+      "name": "plan_ready",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "2 cases (fallback plan)"
+    },
+    {
+      "node": "worker",
+      "kind": "cache",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "cache hit method=GET,path=/products"
+    },
+    {
+      "node": "worker",
+      "kind": "cache",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "cache hit method=GET,path=/products"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_happy_path",
+      "ok": true,
+      "tokens_in": 835,
+      "tokens_out": 170,
+      "latency_s": 16.66,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_happy_path",
+      "ok": true,
+      "tokens_in": 837,
+      "tokens_out": 209,
+      "latency_s": 35.28,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "lint",
+      "kind": "gate",
+      "name": "test_file_linter",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "0 blocking, 0 need approval"
+    },
+    {
+      "node": "run",
+      "kind": "tool",
+      "name": "sandbox_run",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "0/2 pass on build clean"
+    },
+    {
+      "node": "critic",
+      "kind": "gate",
+      "name": "verdicts",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "{\"pass\": 0, \"test_bug\": 2, \"product_bug\": 0}"
+    },
+    {
+      "node": "fix",
+      "kind": "gate",
+      "name": "auto_repair",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "AC1: GET /products with max_price 30 returns the French pres"
+    },
+    {
+      "node": "fix",
+      "kind": "gate",
+      "name": "auto_repair",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "AC2: GET /products with max_price 30 does not return the Gri"
+    },
+    {
+      "node": "lint",
+      "kind": "gate",
+      "name": "test_file_linter",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "0 blocking, 0 need approval"
+    },
+    {
+      "node": "run",
+      "kind": "tool",
+      "name": "sandbox_run",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "1/2 pass on build clean"
+    },
+    {
+      "node": "critic",
+      "kind": "llm",
+      "name": "classify_failure",
+      "ok": true,
+      "tokens_in": 287,
+      "tokens_out": 96,
+      "latency_s": 6.88,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "critic",
+      "kind": "gate",
+      "name": "verdicts",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "{\"pass\": 1, \"test_bug\": 0, \"product_bug\": 1}"
+    },
+    {
+      "node": "outcome",
+      "kind": "tool",
+      "name": "open_pull_request",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.002,
+      "detail": "in-process ticket=TW-109,summary=Tests for TW-109 (new_feature)"
+    },
+    {
+      "node": "outcome",
+      "kind": "tool",
+      "name": "create_bug_ticket",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.001,
+      "detail": "in-process ticket=TW-109,title=TW-109: AC2: GET /products wit,evidence=test 'AC2: GET /products with "
+    },
+    {
+      "node": "outcome",
+      "kind": "outcome",
+      "name": "bug_reported",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "2 items awaiting approval"
+    }
+  ]
+}

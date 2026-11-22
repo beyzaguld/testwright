@@ -127,6 +127,26 @@ def setup_steps(endpoint_key: str, user: str = "alice") -> list[dict]:
     return []
 
 
+# Step library, like Gherkin step definitions: phrases in a criterion -> DSL steps.
+STEP_LIBRARY = [
+    (r"\b(places?|placed|placing) (an |a |the )?order", lambda u: [
+        {"as": u, "method": "POST", "path": "/cart/items", "json": {"product_id": 1, "quantity": 2}, "expect": {"status": 201}},
+        {"as": u, "method": "POST", "path": "/orders", "expect": {"status": 201}, "save": {"oid": "id"}}]),
+    (r"\b(cancels?|cancelled|cancelling) (it|the order|that order|this order)", lambda u: [
+        {"as": u, "method": "POST", "path": "/orders/${oid}/cancel", "expect": {"status": 200}}]),
+]
+
+
+def compose_steps(criterion_text: str, user: str = "alice") -> list[dict]:
+    """Steps for the actions a criterion describes, in the order they appear."""
+    found = []
+    for pattern, make in STEP_LIBRARY:
+        m = re.search(pattern, criterion_text, re.I)
+        if m:
+            found.append((m.start(), make(user)))
+    return [s for _, steps in sorted(found, key=lambda x: x[0]) for s in steps]
+
+
 def build_valid_payload(schema: dict | None) -> dict:
     """Deterministic valid body from schema examples and constraints."""
     if not schema or "properties" not in schema:

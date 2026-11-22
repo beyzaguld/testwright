@@ -1,0 +1,27 @@
+ticket: TW-110
+tests:
+- name: Wrong password returns 401
+  criterion: AC1
+  category: negative
+  steps:
+  - as: alice
+    method: POST
+    path: /auth/login
+    json:
+      username: alice
+      password: wrong-password
+    expect:
+      status: 401
+      detail_contains: invalid credentials
+- name: 'AC2: login with the correct password returns 200'
+  criterion: AC2
+  category: happy_path
+  steps:
+  - method: POST
+    path: /auth/login
+    expect:
+      status: 200
+    as: alice
+    json:
+      username: alice
+      password: alice-pass

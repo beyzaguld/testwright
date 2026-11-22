@@ -1,0 +1,62 @@
+ticket: TW-101
+tests:
+- name: 'AC1: Placing an order with a valid code (WELCOME10, 10%) reduces the total
+    by 10'
+  criterion: AC1
+  category: happy_path
+  steps:
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 2
+    expect:
+      status: 201
+  - method: POST
+    path: /orders
+    expect:
+      status: 201
+    as: alice
+    json:
+      discount_code: WELCOME10
+- name: discount code AC2 test
+  criterion: AC2
+  category: negative
+  steps:
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 2
+    expect:
+      status: 201
+  - as: alice
+    method: POST
+    path: /orders
+    json:
+      discount_code: OLD20
+    expect:
+      status: 400
+      detail_contains: expired
+- name: Discount code unknown rejected with 404
+  criterion: AC3
+  category: negative
+  steps:
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 2
+    expect:
+      status: 201
+  - as: alice
+    method: POST
+    path: /orders
+    json:
+      discount_code: UNKNOWN_CODE
+    expect:
+      status: 404
+      detail_contains: Discount code not found

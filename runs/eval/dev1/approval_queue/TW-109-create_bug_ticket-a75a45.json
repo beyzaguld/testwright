@@ -1,0 +1,12 @@
+{
+  "id": "TW-109-create_bug_ticket-a75a45",
+  "action": "create_bug_ticket",
+  "ticket": "TW-109",
+  "status": "AWAITING_APPROVAL",
+  "reason": "files a bug for the development team",
+  "payload": {
+    "title": "TW-109: AC2: GET /products with max_price 30 does not return the Grinder (price 80.0). fails (message 'Grinder')",
+    "evidence": "test 'AC2: GET /products with max_price 30 does not return the Grinder (price 80.0).' (AC2, happy_path): FAIL\n  step 1: GET /products?max_price=30 -> 200 (expected 200) detail does not contain 'Grinder' | body {\"items\": [{\"id\": 1, \"name\": \"Coffee beans\", \"price\": 12.5, \"stock\": 100}, {\"id\": 2, \"name\": \"French press\", \"price\": 30.0, \"stock\": 20}]}"
+  },
+  "created_at": 1795307320.725186
+}

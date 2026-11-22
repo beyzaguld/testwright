@@ -27,7 +27,7 @@ from .linter import lint, lint_test
 from .llm import LLM, Backend, extract_json
 from .memory import EpisodicMemory, Lesson, Scratchpad
 from .sandbox import TestResult, run_suite
-from .spec import PRECONDITION_ERRORS, build_valid_payload, default_spec, setup_steps
+from .spec import PRECONDITION_ERRORS, build_valid_payload, compose_steps, default_spec, setup_steps
 from .tools import PLANNER_TOOLS, TOOLS, ToolBox
 from .trace import BudgetExceeded, Event, Trace
 
@@ -127,8 +127,12 @@ def ticket_text(t: dict) -> str:
     return f"{t['id']}: {t['title']}\n{t.get('description', '').strip()}\nAcceptance criteria:\n{crit}"
 
 
+HTTP_CODES = {200, 201, 202, 204, 301, 302, 304, 400, 401, 403, 404, 405, 409, 410, 415, 422, 429, 500, 502, 503}
+
+
 def statuses_in(text: str) -> set[int]:
-    return {int(m) for m in re.findall(r"\b([1-5]\d\d)\b", text)}
+    """HTTP status codes mentioned in a text (a whitelist, so ids like 'order 100' are not statuses)."""
+    return {int(m) for m in re.findall(r"\b(\d{3})\b", text) if int(m) in HTTP_CODES}
 
 
 def final_status(test: dict) -> int | None:
@@ -284,6 +288,19 @@ def skeleton_test(case: dict, criterion_text: str = "") -> dict:
             user = who
             break
     setup = setup_steps(case["endpoint"], user if user != "anonymous" else "alice") if needs_setup(criterion_text) else []
+    actions = compose_steps(criterion_text, user if user != "anonymous" else "alice")
+    if actions and case["endpoint"] in ("GET /orders", "GET /orders/{order_id}"):
+        # Scenario: the criterion's actions come first, then the checked call refers to the saved order.
+        final = {"as": user if user != "anonymous" else "alice", "method": "GET",
+                 "path": "/orders" if case["endpoint"] == "GET /orders" else "/orders/${oid}",
+                 "expect": {"status": int(case.get("expected_status") or 200)}}
+        if "status=active" in criterion_text or "active" in criterion_text.lower():
+            final["query"] = {"status": "active"}
+        if case["endpoint"] == "GET /orders":
+            negated = re.search(r"(does not|doesn't|not) (contain|appear|show|include|list)", criterion_text, re.I)
+            final["expect"]["items_not_contain" if negated else "items_contain"] = {"id": "${oid}"}
+        return {"name": f"{case['criterion']}: {case.get('goal', case['id'])}"[:80], "criterion": case["criterion"],
+                "category": "scenario", "steps": actions + [final]}
     if "{" in path:
         if ids:
             path = re.sub(r"\{[^}]+\}", ids[0], path)
@@ -332,6 +349,14 @@ def auto_repair(test: dict, verdict: dict, criterion_text: str, endpoint_key: st
             if "status" in e and e["status"] not in statuses_in(criterion_text) and step is t["steps"][-1] \
                     and "expected status" in verdict.get("reason", "") and statuses_in(criterion_text):
                 e["status"] = sorted(statuses_in(criterion_text))[0]
+                changed = True
+    if verdict.get("source") == "rule:no_detail_field":
+        for step in t["steps"]:
+            e = step.get("expect") or {}
+            x = e.pop("detail_contains", None)
+            if x:
+                negated = re.search(rf"(does not|doesn't|not)\s+\w+[^.]*?{re.escape(x.lower())}", crit)
+                e["items_not_contain" if negated else "items_contain"] = {"name": x}
                 changed = True
     reason = verdict.get("reason", "")
     if ("cart is empty" in reason or "status 400" in reason or "cannot save" in reason) and endpoint_key \
@@ -538,6 +563,10 @@ def build_graph(rt: Runtime):
         parts = [f"Ticket {t['id']}: {t['title']}\n{t.get('description', '').strip()}",
                  f"Criterion {case['criterion']}: {t['criteria'][case['criterion']]}",
                  f"Case: {json.dumps(case)}", f"Endpoint:\n{endpoint_info}", P.EXAMPLE_TEST]
+        library = compose_steps(t["criteria"][case["criterion"]])
+        if library:
+            parts.append("Step library (team step definitions matching this criterion; start with these steps):\n"
+                         + json.dumps(library))
         old = None
         if case.get("update_of"):
             old = next((x for x in existing_tests() if x["name"] == case["update_of"]), None)
@@ -742,6 +771,20 @@ def build_graph(rt: Runtime):
                                  "reason": f"step {r['failing_step']} of {r['n_steps']} failed: {failure_text}",
                                  "fix_instruction": f"Step {r['failing_step']} failed ({failure_text}). Fix the setup so the "
                                                     "call can succeed; see the team conventions."})
+                continue
+            misaligned = [] if state["route"] == "access_control" else alignment_problems(
+                suite_tests.get(r["name"], {}), plan_by_crit.get(r["criterion"]), crit)
+            if misaligned:
+                # The test does not set up the criterion's situation, so its failure says nothing about the API.
+                verdicts.append({"test": r["name"], "verdict": "test_bug", "source": "rule:alignment",
+                                 "reason": "does not test its criterion: " + "; ".join(misaligned),
+                                 "fix_instruction": "; ".join(misaligned)})
+                continue
+            if "detail does not contain" in failure_text and not r.get("detail"):
+                verdicts.append({"test": r["name"], "verdict": "test_bug", "source": "rule:no_detail_field",
+                                 "reason": "detail_contains on a response without a detail field",
+                                 "fix_instruction": "Successful responses have no 'detail'. For lists use items_contain or "
+                                                    "items_not_contain with the item's fields, e.g. {\"name\": \"...\"}."})
                 continue
             body_detail = str(r.get("detail") or "").lower()
             pre = next((msg for msg in PRECONDITION_ERRORS if msg in body_detail and msg not in crit.lower()), None)

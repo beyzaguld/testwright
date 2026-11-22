@@ -1,0 +1,38 @@
+ticket: TW-111
+tests:
+- name: C2
+  criterion: AC1
+  category: scenario
+  steps:
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 2
+    expect:
+      status: 201
+  - method: POST
+    path: /orders
+    expect:
+      status: 201
+    as: alice
+    json:
+      discount_code: WELCOME10
+- name: C1
+  criterion: AC2
+  category: happy_path
+  steps:
+  - as: bob
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 2
+    expect:
+      status: 201
+  - as: bob
+    method: GET
+    path: /orders?status=active
+    expect:
+      status: 200

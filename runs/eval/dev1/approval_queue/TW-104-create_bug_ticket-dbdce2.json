@@ -1,0 +1,12 @@
+{
+  "id": "TW-104-create_bug_ticket-dbdce2",
+  "action": "create_bug_ticket",
+  "ticket": "TW-104",
+  "status": "AWAITING_APPROVAL",
+  "reason": "files a bug for the development team",
+  "payload": {
+    "title": "TW-104: orders_cancel.yaml :: customer cancels shipped order :: POST /orders/100/cancel fails (expected status 409, got 200)",
+    "evidence": "test 'orders_cancel.yaml :: customer cancels shipped order :: POST /orders/100/cancel' (AC1, negative): FAIL\n  step 1: POST /cart/items -> 201 (expected 201) ok | body {\"product_id\": 1, \"quantity\": 2}\n  step 2: POST /orders -> 201 (expected 201) ok | body {\"id\": 101, \"items\": [{\"product_id\": 1, \"quantity\": 2}], \"total\": 25.0, \"status\": \"placed\", \"discount_code\": null}\n  step 3: POST /orders/101/cancel -> 200 (expected 409) status 200 != 409 | body {\"id\": 101, \"items\": [{\"product_id\": 1, \"quantity\": 2}], \"total\": 25.0, \"status\": \"cancelled\", \"discount_code\": null}"
+  },
+  "created_at": 1795306779.984745
+}

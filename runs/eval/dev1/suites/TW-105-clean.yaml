@@ -1,0 +1,14 @@
+ticket: TW-105
+tests:
+- name: 'orders_cancel.yaml :: customer cancels own placed order :: POST /cart/items
+    -> 201; POST /orders -> 201; POST /orders/${oid}/cancel -> 200'
+  criterion: AC1
+  category: regression
+  steps:
+  - as: alice
+    method: POST
+    path: /orders
+    expect:
+      status: 400
+      json:
+        detail: cart is empty

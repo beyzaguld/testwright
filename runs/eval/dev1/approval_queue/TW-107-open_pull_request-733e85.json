@@ -1,0 +1,12 @@
+{
+  "id": "TW-107-open_pull_request-733e85",
+  "action": "open_pull_request",
+  "ticket": "TW-107",
+  "status": "AWAITING_APPROVAL",
+  "reason": "adds a test file to the shared test repository",
+  "payload": {
+    "suite_yaml": "ticket: TW-107\ntests:\n- steps:\n  - as: admin\n    method: GET\n    path: /products/999\n    expect:\n      status: 404\n  name: C1\n  criterion: AC1\n  category: regression\n",
+    "summary": "Tests for TW-107 (bug_fix): 1 pass, 0 expected-fail (product bug)."
+  },
+  "created_at": 1795307195.297081
+}

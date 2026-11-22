@@ -1,0 +1,12 @@
+{
+  "id": "TW-110-open_pull_request-4f0054",
+  "action": "open_pull_request",
+  "ticket": "TW-110",
+  "status": "AWAITING_APPROVAL",
+  "reason": "adds a test file to the shared test repository",
+  "payload": {
+    "suite_yaml": "ticket: TW-110\ntests:\n- name: Wrong password returns 401\n  criterion: AC1\n  category: negative\n  steps:\n  - as: alice\n    method: POST\n    path: /auth/login\n    json:\n      username: alice\n      password: wrong-password\n    expect:\n      status: 401\n      detail_contains: invalid credentials\n- name: 'AC2: login with the correct password returns 200'\n  criterion: AC2\n  category: happy_path\n  steps:\n  - method: POST\n    path: /auth/login\n    expect:\n      status: 200\n    as: alice\n    json:\n      username: alice\n      password: alice-pass\n",
+    "summary": "Tests for TW-110 (change_existing): 2 pass, 0 expected-fail (product bug)."
+  },
+  "created_at": 1795307439.0718699
+}
