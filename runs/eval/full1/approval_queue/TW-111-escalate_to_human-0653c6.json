@@ -1,0 +1,35 @@
+{
+  "id": "TW-111-escalate_to_human-0653c6",
+  "action": "escalate_to_human",
+  "ticket": "TW-111",
+  "status": "AWAITING_APPROVAL",
+  "reason": "the agent could not finish safely on its own",
+  "payload": {
+    "route": "new_feature",
+    "reason": "new behaviour",
+    "lint_issues": [
+      "L008 [AC1: order not shown] step 3: variable ${oid} is used before it is saved",
+      "L008 [AC1: order not shown] step 4: variable ${oid} is used before it is saved"
+    ],
+    "verdicts": [
+      {
+        "test": "AC1: order placed",
+        "verdict": "pass",
+        "source": "runner"
+      },
+      {
+        "test": "AC2: order cancelled",
+        "verdict": "pass",
+        "source": "runner"
+      },
+      {
+        "test": "AC1: order not shown",
+        "verdict": "test_bug",
+        "source": "rule:alignment",
+        "reason": "does not test its criterion: the last step must call POST /orders (the endpoint of this case)",
+        "fix_instruction": "the last step must call POST /orders (the endpoint of this case)"
+      }
+    ]
+  },
+  "created_at": 1795311289.413578
+}

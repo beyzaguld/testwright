@@ -1,0 +1,952 @@
+{
+  "ticket": "TW-104",
+  "metrics": {
+    "llm_calls": 24,
+    "tool_calls": 17,
+    "redundant_tool_calls": 7,
+    "tokens": 34907,
+    "latency_s": 476.0,
+    "breaker_trips": 6,
+    "failed_llm_parses": 0
+  },
+  "breaker_trips": [
+    "loop detected: the same failures after a fix",
+    "planner: two turns without a tool call",
+    "loop detected: the same failures after a fix",
+    "planner: two turns without a tool call",
+    "loop detected: the same failures after a fix",
+    "iterations 3 and trials 3 used"
+  ],
+  "events": [
+    {
+      "node": "gate",
+      "kind": "gate",
+      "name": "acceptance_criteria_present",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "2 criteria"
+    },
+    {
+      "node": "router",
+      "kind": "llm",
+      "name": "classify_ticket",
+      "ok": true,
+      "tokens_in": 554,
+      "tokens_out": 26,
+      "latency_s": 5.46,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "router",
+      "kind": "route",
+      "name": "change_existing",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "conf=0.9 tier=M existing cancel tests must be updated"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "search_spec",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.001,
+      "detail": "in-process query=Shipped orders can no longer b"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "recall_lessons",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.003,
+      "detail": "in-process query=Shipped orders can no longer b"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "search_tests",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.015,
+      "detail": "in-process query=Shipped orders can no longer b"
+    },
+    {
+      "node": "planner",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1499,
+      "tokens_out": 283,
+      "latency_s": 24.56,
+      "detail": "mlx tool_calls=['search_spec', 'get_endpoint', 'search_tests', 'recall_lessons', 'submit_plan']"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "search_spec",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.001,
+      "detail": "in-process query=cancel"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process method=POST,path=/orders/100/cancel"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "search_tests",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.011,
+      "detail": "in-process query=cancel"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "recall_lessons",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.001,
+      "detail": "in-process query=cancel"
+    },
+    {
+      "node": "planner",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1998,
+      "tokens_out": 209,
+      "latency_s": 24.95,
+      "detail": "mlx tool_calls=['submit_plan']"
+    },
+    {
+      "node": "planner",
+      "kind": "gate",
+      "name": "plan_validation",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": " | sent: {\"plan\": [{\"id\": \"C1\", \"criterion\": \"AC1\", \"category\": \"negative\", \"endpoint\": \"POST /orders/100/cancel\", \"goal\": \"cance"
+    },
+    {
+      "node": "planner",
+      "kind": "gate",
+      "name": "plan_ready",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "2 cases"
+    },
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process method=POST,path=/orders/{order_id}/cancel"
+    },
+    {
+      "node": "worker",
+      "kind": "cache",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "cache hit method=POST,path=/orders/{order_id}/cancel"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_happy_path",
+      "ok": true,
+      "tokens_in": 1173,
+      "tokens_out": 510,
+      "latency_s": 35.89,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "the last step must expect status 200 as the criterion says"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_negative",
+      "ok": true,
+      "tokens_in": 1067,
+      "tokens_out": 214,
+      "latency_s": 55.4,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "L004 [orders_cancel.yaml :: customer cancels shipped order :: POST /orders/100/cancel] step 3: DELETE /orders/${oid}/cancel is not in the OpenAPI spec; L008 [orders_cancel.yaml :: customer cancels shi"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_happy_path",
+      "ok": true,
+      "tokens_in": 1201,
+      "tokens_out": 298,
+      "latency_s": 43.99,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_negative",
+      "ok": true,
+      "tokens_in": 1191,
+      "tokens_out": 164,
+      "latency_s": 42.67,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "the last step must call POST /orders/{order_id}/cancel (the endpoint of this case); the last step must expect status 409 as the criterion says; use the values from the criterion: ['100']"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "skeleton_fallback",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "C1"
+    },
+    {
+      "node": "lint",
+      "kind": "gate",
+      "name": "test_file_linter",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "0 blocking, 0 need approval"
+    },
+    {
+      "node": "run",
+      "kind": "tool",
+      "name": "sandbox_run",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "1/2 pass on build clean"
+    },
+    {
+      "node": "critic",
+      "kind": "gate",
+      "name": "verdicts",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "{\"pass\": 1, \"test_bug\": 1, \"product_bug\": 0}"
+    },
+    {
+      "node": "fix",
+      "kind": "tool",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process method=POST,path=/orders/${oid}/cancel"
+    },
+    {
+      "node": "fix",
+      "kind": "llm",
+      "name": "repair_test",
+      "ok": true,
+      "tokens_in": 973,
+      "tokens_out": 432,
+      "latency_s": 30.31,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "lint",
+      "kind": "gate",
+      "name": "test_file_linter",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "0 blocking, 0 need approval"
+    },
+    {
+      "node": "run",
+      "kind": "tool",
+      "name": "sandbox_run",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "1/2 pass on build clean"
+    },
+    {
+      "node": "critic",
+      "kind": "gate",
+      "name": "verdicts",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "{\"pass\": 1, \"test_bug\": 1, \"product_bug\": 0}"
+    },
+    {
+      "node": "breaker",
+      "kind": "gate",
+      "name": "circuit_breaker",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "loop detected: the same failures after a fix"
+    },
+    {
+      "node": "reflect",
+      "kind": "llm",
+      "name": "self_reflection",
+      "ok": true,
+      "tokens_in": 401,
+      "tokens_out": 36,
+      "latency_s": 5.08,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "reflect",
+      "kind": "gate",
+      "name": "reflexion_trial",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "trial 1; tier M->L; lesson: ...step 2 should be executed only after successfully creating the order in step "
+    },
+    {
+      "node": "planner",
+      "kind": "cache",
+      "name": "search_spec",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "cache hit query=Shipped orders can no longer b"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "recall_lessons",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process query=Shipped orders can no longer b"
+    },
+    {
+      "node": "planner",
+      "kind": "cache",
+      "name": "search_tests",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "cache hit query=Shipped orders can no longer b"
+    },
+    {
+      "node": "planner",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1527,
+      "tokens_out": 97,
+      "latency_s": 14.47,
+      "detail": "mlx tool_calls=['search_spec', 'get_endpoint']"
+    },
+    {
+      "node": "planner",
+      "kind": "cache",
+      "name": "search_spec",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "cache hit query=cancel"
+    },
+    {
+      "node": "planner",
+      "kind": "cache",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "cache hit method=POST,path=/orders/100/cancel"
+    },
+    {
+      "node": "planner",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1912,
+      "tokens_out": 32,
+      "latency_s": 15.47,
+      "detail": "mlx tool_calls=[]"
+    },
+    {
+      "node": "planner",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1966,
+      "tokens_out": 176,
+      "latency_s": 22.58,
+      "detail": "mlx tool_calls=[]"
+    },
+    {
+      "node": "breaker",
+      "kind": "gate",
+      "name": "circuit_breaker",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "planner: two turns without a tool call"
+    },
+    {
+      "node": "planner",
+      "kind": "gate",
+      "name": "plan_ready",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "2 cases (fallback plan)"
+    },
+    {
+      "node": "worker",
+      "kind": "cache",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "cache hit method=POST,path=/orders/{order_id}/cancel"
+    },
+    {
+      "node": "worker",
+      "kind": "cache",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "cache hit method=POST,path=/orders/{order_id}/cancel"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_negative",
+      "ok": true,
+      "tokens_in": 1071,
+      "tokens_out": 164,
+      "latency_s": 16.13,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "the last step must call POST /orders/{order_id}/cancel (the endpoint of this case); the last step must expect status 409 as the criterion says; use the values from the criterion: ['100']"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_happy_path",
+      "ok": true,
+      "tokens_in": 1174,
+      "tokens_out": 301,
+      "latency_s": 38.71,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_negative",
+      "ok": true,
+      "tokens_in": 1131,
+      "tokens_out": 197,
+      "latency_s": 40.35,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "the last step must call POST /orders/{order_id}/cancel (the endpoint of this case); the last step must expect status 409 as the criterion says; use the values from the criterion: ['100']"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "skeleton_fallback",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "C1"
+    },
+    {
+      "node": "lint",
+      "kind": "gate",
+      "name": "test_file_linter",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "0 blocking, 0 need approval"
+    },
+    {
+      "node": "run",
+      "kind": "tool",
+      "name": "sandbox_run",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "1/2 pass on build clean"
+    },
+    {
+      "node": "critic",
+      "kind": "gate",
+      "name": "verdicts",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "{\"pass\": 1, \"test_bug\": 1, \"product_bug\": 0}"
+    },
+    {
+      "node": "fix",
+      "kind": "cache",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "cache hit method=POST,path=/orders/${oid}/cancel"
+    },
+    {
+      "node": "fix",
+      "kind": "llm",
+      "name": "repair_test",
+      "ok": true,
+      "tokens_in": 972,
+      "tokens_out": 465,
+      "latency_s": 31.48,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "lint",
+      "kind": "gate",
+      "name": "test_file_linter",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "0 blocking, 0 need approval"
+    },
+    {
+      "node": "run",
+      "kind": "tool",
+      "name": "sandbox_run",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "1/2 pass on build clean"
+    },
+    {
+      "node": "critic",
+      "kind": "gate",
+      "name": "verdicts",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "{\"pass\": 1, \"test_bug\": 1, \"product_bug\": 0}"
+    },
+    {
+      "node": "breaker",
+      "kind": "gate",
+      "name": "circuit_breaker",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "loop detected: the same failures after a fix"
+    },
+    {
+      "node": "reflect",
+      "kind": "llm",
+      "name": "self_reflection",
+      "ok": true,
+      "tokens_in": 414,
+      "tokens_out": 40,
+      "latency_s": 5.14,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "reflect",
+      "kind": "gate",
+      "name": "reflexion_trial",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "trial 2; tier L->L; lesson: Ensure that the response body includes the required fields 'id' and 'status' for"
+    },
+    {
+      "node": "planner",
+      "kind": "cache",
+      "name": "search_spec",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "cache hit query=Shipped orders can no longer b"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "recall_lessons",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process query=Shipped orders can no longer b"
+    },
+    {
+      "node": "planner",
+      "kind": "cache",
+      "name": "search_tests",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "cache hit query=Shipped orders can no longer b"
+    },
+    {
+      "node": "planner",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1521,
+      "tokens_out": 97,
+      "latency_s": 14.34,
+      "detail": "mlx tool_calls=['search_spec', 'get_endpoint']"
+    },
+    {
+      "node": "planner",
+      "kind": "cache",
+      "name": "search_spec",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "cache hit query=cancel"
+    },
+    {
+      "node": "planner",
+      "kind": "cache",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "cache hit method=POST,path=/orders/100/cancel"
+    },
+    {
+      "node": "planner",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1906,
+      "tokens_out": 32,
+      "latency_s": 15.6,
+      "detail": "mlx tool_calls=[]"
+    },
+    {
+      "node": "planner",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1960,
+      "tokens_out": 176,
+      "latency_s": 23.83,
+      "detail": "mlx tool_calls=[]"
+    },
+    {
+      "node": "breaker",
+      "kind": "gate",
+      "name": "circuit_breaker",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "planner: two turns without a tool call"
+    },
+    {
+      "node": "planner",
+      "kind": "gate",
+      "name": "plan_ready",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "2 cases (fallback plan)"
+    },
+    {
+      "node": "worker",
+      "kind": "cache",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "cache hit method=POST,path=/orders/{order_id}/cancel"
+    },
+    {
+      "node": "worker",
+      "kind": "cache",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "cache hit method=POST,path=/orders/{order_id}/cancel"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_negative",
+      "ok": true,
+      "tokens_in": 1065,
+      "tokens_out": 162,
+      "latency_s": 17.69,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "L008 [Shipped orders cannot be cancelled] step 3: variable ${oid} is used before it is saved; use the values from the criterion: ['100']"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_happy_path",
+      "ok": true,
+      "tokens_in": 1168,
+      "tokens_out": 295,
+      "latency_s": 42.47,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_negative",
+      "ok": true,
+      "tokens_in": 1117,
+      "tokens_out": 162,
+      "latency_s": 40.76,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "L008 [Shipped orders cannot be cancelled] step 3: variable ${oid} is used before it is saved; use the values from the criterion: ['100']"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "skeleton_fallback",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "C1"
+    },
+    {
+      "node": "lint",
+      "kind": "gate",
+      "name": "test_file_linter",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "0 blocking, 0 need approval"
+    },
+    {
+      "node": "run",
+      "kind": "tool",
+      "name": "sandbox_run",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "1/2 pass on build clean"
+    },
+    {
+      "node": "critic",
+      "kind": "gate",
+      "name": "verdicts",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "{\"pass\": 1, \"test_bug\": 1, \"product_bug\": 0}"
+    },
+    {
+      "node": "fix",
+      "kind": "cache",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "cache hit method=POST,path=/orders/${oid}/cancel"
+    },
+    {
+      "node": "fix",
+      "kind": "llm",
+      "name": "repair_test",
+      "ok": true,
+      "tokens_in": 974,
+      "tokens_out": 404,
+      "latency_s": 29.18,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "lint",
+      "kind": "gate",
+      "name": "test_file_linter",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "0 blocking, 0 need approval"
+    },
+    {
+      "node": "run",
+      "kind": "tool",
+      "name": "sandbox_run",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "1/2 pass on build clean"
+    },
+    {
+      "node": "critic",
+      "kind": "gate",
+      "name": "verdicts",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "{\"pass\": 1, \"test_bug\": 1, \"product_bug\": 0}"
+    },
+    {
+      "node": "breaker",
+      "kind": "gate",
+      "name": "circuit_breaker",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "loop detected: the same failures after a fix"
+    },
+    {
+      "node": "breaker",
+      "kind": "gate",
+      "name": "circuit_breaker",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "iterations 3 and trials 3 used"
+    },
+    {
+      "node": "escalate",
+      "kind": "outcome",
+      "name": "human_review",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "TW-104-escalate_to_human-46bb7a"
+    }
+  ]
+}

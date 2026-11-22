@@ -1,0 +1,12 @@
+ticket: TW-107
+tests:
+- name: C1
+  criterion: AC1
+  category: happy_path
+  steps:
+  - as: anonymous
+    method: GET
+    path: /products/999
+    expect:
+      status: 404
+      detail_contains: Product not found

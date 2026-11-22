@@ -1,0 +1,47 @@
+ticket: TW-104
+tests:
+- name: 'AC1: Cancelling a shipped order (bob''s order 100) returns 409.'
+  criterion: AC1
+  category: negative
+  steps:
+  - method: POST
+    path: /orders/100/cancel
+    expect:
+      status: 409
+    as: bob
+- name: Cancelling a newly placed order still returns 200 with status "cancelled"
+  criterion: AC2
+  category: happy_path
+  steps:
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 2
+    expect:
+      status: 201
+      json:
+        id: <order_id>
+        status: created
+    save:
+      oid: id
+  - as: alice
+    method: POST
+    path: /orders
+    expect:
+      status: 201
+      json:
+        id: <oid>
+        status: created
+    save:
+      oid: id
+  - as: alice
+    method: POST
+    path: /orders/${oid}/cancel
+    expect:
+      status: 200
+      json:
+        id: <oid>
+        status: cancelled
+      detail_contains: Order with ID ${oid} has been cancelled.

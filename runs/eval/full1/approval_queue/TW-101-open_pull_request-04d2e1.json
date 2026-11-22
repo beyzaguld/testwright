@@ -1,0 +1,12 @@
+{
+  "id": "TW-101-open_pull_request-04d2e1",
+  "action": "open_pull_request",
+  "ticket": "TW-101",
+  "status": "AWAITING_APPROVAL",
+  "reason": "adds a test file to the shared test repository",
+  "payload": {
+    "suite_yaml": "ticket: TW-101\ntests:\n- name: 'AC1: Placing an order with a valid code (WELCOME10, 10%) reduces the total\n    by 10'\n  criterion: AC1\n  category: happy_path\n  steps:\n  - as: alice\n    method: POST\n    path: /cart/items\n    json:\n      product_id: 1\n      quantity: 2\n    expect:\n      status: 201\n  - method: POST\n    path: /orders\n    expect:\n      status: 201\n    as: alice\n    json:\n      discount_code: WELCOME10\n- name: discount code AC2 test\n  criterion: AC2\n  category: negative\n  steps:\n  - as: alice\n    method: POST\n    path: /cart/items\n    json:\n      product_id: 1\n      quantity: 2\n    expect:\n      status: 201\n  - as: alice\n    method: POST\n    path: /orders\n    json:\n      discount_code: OLD20\n    expect:\n      status: 400\n      detail_contains: expired\n- name: Discount code unknown rejected with 404\n  criterion: AC3\n  category: negative\n  steps:\n  - as: alice\n    method: POST\n    path: /cart/items\n    json:\n      product_id: 1\n      quantity: 2\n    expect:\n      status: 201\n  - as: alice\n    method: POST\n    path: /orders\n    json:\n      discount_code: UNKNOWN_CODE\n    expect:\n      status: 404\n      detail_contains: Discount code not found\n",
+    "summary": "Tests for TW-101 (new_feature): 3 pass, 0 expected-fail (product bug)."
+  },
+  "created_at": 1795308543.547958
+}

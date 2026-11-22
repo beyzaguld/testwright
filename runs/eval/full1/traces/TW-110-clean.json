@@ -1,0 +1,247 @@
+{
+  "ticket": "TW-110",
+  "metrics": {
+    "llm_calls": 6,
+    "tool_calls": 6,
+    "redundant_tool_calls": 0,
+    "tokens": 7444,
+    "latency_s": 84.4,
+    "breaker_trips": 1,
+    "failed_llm_parses": 0
+  },
+  "breaker_trips": [
+    "planner: two turns without a tool call"
+  ],
+  "events": [
+    {
+      "node": "gate",
+      "kind": "gate",
+      "name": "acceptance_criteria_present",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "2 criteria"
+    },
+    {
+      "node": "router",
+      "kind": "llm",
+      "name": "classify_ticket",
+      "ok": true,
+      "tokens_in": 552,
+      "tokens_out": 25,
+      "latency_s": 5.44,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "router",
+      "kind": "route",
+      "name": "change_existing",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "conf=0.9 tier=M existing rule and response change"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "search_spec",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.001,
+      "detail": "in-process query=Wrong password now returns 401"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "recall_lessons",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.002,
+      "detail": "in-process query=Wrong password now returns 401"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "search_tests",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.012,
+      "detail": "in-process query=Wrong password now returns 401"
+    },
+    {
+      "node": "planner",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1502,
+      "tokens_out": 70,
+      "latency_s": 12.48,
+      "detail": "mlx tool_calls=[]"
+    },
+    {
+      "node": "planner",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1594,
+      "tokens_out": 375,
+      "latency_s": 30.36,
+      "detail": "mlx tool_calls=[]"
+    },
+    {
+      "node": "breaker",
+      "kind": "gate",
+      "name": "circuit_breaker",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "planner: two turns without a tool call"
+    },
+    {
+      "node": "planner",
+      "kind": "gate",
+      "name": "plan_ready",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "2 cases (fallback plan)"
+    },
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.001,
+      "detail": "in-process method=POST,path=/auth/login"
+    },
+    {
+      "node": "worker",
+      "kind": "cache",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "cache hit method=POST,path=/auth/login"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_negative",
+      "ok": true,
+      "tokens_in": 981,
+      "tokens_out": 89,
+      "latency_s": 10.74,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_happy_path",
+      "ok": true,
+      "tokens_in": 996,
+      "tokens_out": 118,
+      "latency_s": 22.35,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "the last step must expect status 200 as the criterion says"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_happy_path",
+      "ok": true,
+      "tokens_in": 1024,
+      "tokens_out": 118,
+      "latency_s": 13.68,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "the last step must expect status 200 as the criterion says"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "skeleton_fallback",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "C2"
+    },
+    {
+      "node": "lint",
+      "kind": "gate",
+      "name": "test_file_linter",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "0 blocking, 0 need approval"
+    },
+    {
+      "node": "run",
+      "kind": "tool",
+      "name": "sandbox_run",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "2/2 pass on build clean"
+    },
+    {
+      "node": "critic",
+      "kind": "gate",
+      "name": "verdicts",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "{\"pass\": 2, \"test_bug\": 0, \"product_bug\": 0}"
+    },
+    {
+      "node": "outcome",
+      "kind": "tool",
+      "name": "open_pull_request",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.003,
+      "detail": "in-process ticket=TW-110,summary=Tests for TW-110 (change_exist"
+    },
+    {
+      "node": "outcome",
+      "kind": "outcome",
+      "name": "tests_ready",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "1 items awaiting approval"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+ticket: TW-105
+tests:
+- name: C3
+  criterion: AC1
+  category: regression
+  steps:
+  - as: alice
+    method: POST
+    path: /orders
+    json:
+      discount_code: WELCOME10
+    expect:
+      status: 400
+      json:
+        detail: cart is empty
+- name: C4
+  criterion: AC1
+  category: regression
+  steps:
+  - as: alice
+    method: POST
+    path: /orders
+    json:
+      discount_code: WELCOME10
+    expect:
+      status: 400
+      json:
+        detail: cart is empty

@@ -1,0 +1,12 @@
+{
+  "id": "TW-104-create_bug_ticket-9aa88e",
+  "action": "create_bug_ticket",
+  "ticket": "TW-104",
+  "status": "AWAITING_APPROVAL",
+  "reason": "files a bug for the development team",
+  "payload": {
+    "title": "TW-104: AC1: Cancelling a shipped order (bob's order 100) returns 409. fails (expected status 409, got 200)",
+    "evidence": "test 'AC1: Cancelling a shipped order (bob's order 100) returns 409.' (AC1, negative): FAIL\n  step 1: POST /orders/100/cancel -> 200 (expected 409) status 200 != 409 | body {\"id\": 100, \"items\": [{\"product_id\": 1, \"quantity\": 1}], \"total\": 12.5, \"status\": \"cancelled\", \"discount_code\": null}"
+  },
+  "created_at": 1795310025.9367192
+}

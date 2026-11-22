@@ -1,0 +1,14 @@
+{
+  "id": "TW-112-escalate_to_human-2b1e17",
+  "action": "escalate_to_human",
+  "ticket": "TW-112",
+  "status": "AWAITING_APPROVAL",
+  "reason": "the agent could not finish safely on its own",
+  "payload": {
+    "route": "human_review",
+    "reason": "no testable expected behaviour",
+    "lint_issues": null,
+    "verdicts": null
+  },
+  "created_at": 1795311294.3058581
+}

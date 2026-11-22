@@ -1,0 +1,27 @@
+{
+  "id": "TW-104-escalate_to_human-46bb7a",
+  "action": "escalate_to_human",
+  "ticket": "TW-104",
+  "status": "AWAITING_APPROVAL",
+  "reason": "the agent could not finish safely on its own",
+  "payload": {
+    "route": "change_existing",
+    "reason": "existing cancel tests must be updated",
+    "lint_issues": [],
+    "verdicts": [
+      {
+        "test": "AC1: Cancelling a shipped order (bob's order 100) returns 409.",
+        "verdict": "pass",
+        "source": "runner"
+      },
+      {
+        "test": "Cancelling a newly placed order still returns 200 with status \"cancelled\"",
+        "verdict": "test_bug",
+        "source": "rule:setup_step",
+        "reason": "step 1 of 3 failed: missing field id; missing field status; cannot save oid: field 'id' not in response",
+        "fix_instruction": "Step 1 failed (missing field id; missing field status; cannot save oid: field 'id' not in response). Fix the setup so the call can succeed; see the team conventions."
+      }
+    ]
+  },
+  "created_at": 1795309740.3273978
+}

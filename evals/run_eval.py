@@ -84,7 +84,7 @@ def baseline_one_shot(llm: LLM, ticket: dict) -> str | None:
     system = ("Write API tests for the ticket. Reply with JSON only: {\"ticket\": id, \"tests\": [ ... ]}.\n"
               + DSL_REFERENCE + P.DOMAIN_NOTES)
     out = llm.json("baseline", "one_shot", system,
-                   f"Ticket {ticket['id']}: {ticket['title']}\n{ticket.get('description', '')}\n{crit}\n\nEndpoints:\n{eps}", 1500)
+                   f"Ticket {ticket['id']}: {ticket['title']}\n{ticket.get('description', '')}\n{crit}\n\nEndpoints:\n{eps}", 3000)
     if isinstance(out, dict) and isinstance(out.get("tests"), list):
         out["ticket"] = ticket["id"]
         return yaml.safe_dump(out, sort_keys=False)

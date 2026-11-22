@@ -1,0 +1,55 @@
+ticket: TW-102
+tests:
+- name: Cart quantity limits - AC1
+  criterion: AC1
+  category: happy_path
+  steps:
+  - as: bob
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 10
+    expect:
+      status: 201
+      json:
+        id: integer
+        product_id: integer
+        quantity: integer
+        total_price: float
+      detail_contains: quantity
+      items_contain:
+        id: integer
+        product_id: integer
+        quantity: integer
+        total_price: float
+    save:
+      cid: id
+- name: cart quantity limit - adding product with quantity 11
+  criterion: AC2
+  category: negative
+  steps:
+  - as: bob
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 11
+    expect:
+      status: 422
+      detail_contains: quantity out of range
+- name: cart quantity limits - AC3
+  criterion: AC3
+  category: negative
+  steps:
+  - as: bob
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 0
+    expect:
+      status: 422
+      json:
+        detail: quantity must be between 1 and 10
+      detail_contains: quantity must be between 1 and 10

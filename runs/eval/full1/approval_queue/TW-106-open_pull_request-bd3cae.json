@@ -1,0 +1,12 @@
+{
+  "id": "TW-106-open_pull_request-bd3cae",
+  "action": "open_pull_request",
+  "ticket": "TW-106",
+  "status": "AWAITING_APPROVAL",
+  "reason": "adds a test file to the shared test repository",
+  "payload": {
+    "suite_yaml": "ticket: TW-106\ntests:\n- name: admin POST /products -> 201\n  criterion: AC1\n  category: auth\n  steps:\n  - as: admin\n    method: POST\n    path: /products\n    expect:\n      status: 201\n    json:\n      name: Milk frother\n      price: 25.0\n      stock: 10\n- name: anonymous POST /products -> 403\n  criterion: AC2\n  category: auth\n  steps:\n  - as: alice\n    method: POST\n    path: /products\n    expect:\n      status: 403\n    json:\n      name: Milk frother\n      price: 25.0\n      stock: 10\n- name: anonymous POST /products -> 401\n  criterion: AC3\n  category: auth\n  steps:\n  - method: POST\n    path: /products\n    expect:\n      status: 401\n    json:\n      name: Milk frother\n      price: 25.0\n      stock: 10\n",
+    "summary": "Tests for TW-106 (access_control): 3 pass, 0 expected-fail (product bug)."
+  },
+  "created_at": 1795310114.540941
+}

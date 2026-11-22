@@ -1,0 +1,40 @@
+ticket: TW-106
+tests:
+- name: admin POST /products -> 201
+  criterion: AC1
+  category: auth
+  steps:
+  - as: admin
+    method: POST
+    path: /products
+    expect:
+      status: 201
+    json:
+      name: Milk frother
+      price: 25.0
+      stock: 10
+- name: anonymous POST /products -> 403
+  criterion: AC2
+  category: auth
+  steps:
+  - as: alice
+    method: POST
+    path: /products
+    expect:
+      status: 403
+    json:
+      name: Milk frother
+      price: 25.0
+      stock: 10
+- name: anonymous POST /products -> 401
+  criterion: AC3
+  category: auth
+  steps:
+  - method: POST
+    path: /products
+    expect:
+      status: 401
+    json:
+      name: Milk frother
+      price: 25.0
+      stock: 10

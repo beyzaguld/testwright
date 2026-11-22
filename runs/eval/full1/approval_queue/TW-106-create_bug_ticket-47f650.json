@@ -1,0 +1,12 @@
+{
+  "id": "TW-106-create_bug_ticket-47f650",
+  "action": "create_bug_ticket",
+  "ticket": "TW-106",
+  "status": "AWAITING_APPROVAL",
+  "reason": "files a bug for the development team",
+  "payload": {
+    "title": "TW-106: anonymous POST /products -> 403 fails (expected status 403, got 201)",
+    "evidence": "test 'anonymous POST /products -> 403' (AC2, auth): FAIL\n  step 1: POST /products -> 201 (expected 403) status 201 != 403 | body {\"id\": 4, \"name\": \"Milk frother\", \"price\": 25.0, \"stock\": 10}"
+  },
+  "created_at": 1795310146.491304
+}

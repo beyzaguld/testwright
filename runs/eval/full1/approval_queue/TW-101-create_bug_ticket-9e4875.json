@@ -1,0 +1,12 @@
+{
+  "id": "TW-101-create_bug_ticket-9e4875",
+  "action": "create_bug_ticket",
+  "ticket": "TW-101",
+  "status": "AWAITING_APPROVAL",
+  "reason": "files a bug for the development team",
+  "payload": {
+    "title": "TW-101: discount code AC2 test fails (expected status 400, got 201; items {'name': 'expired'})",
+    "evidence": "test 'discount code AC2 test' (AC2, negative): FAIL\n  step 1: POST /cart/items -> 201 (expected 201) ok | body {\"product_id\": 1, \"quantity\": 2}\n  step 2: POST /orders -> 201 (expected 400) status 201 != 400; items do not contain {'name': 'expired'} | body {\"id\": 101, \"items\": [{\"product_id\": 1, \"quantity\": 2}], \"total\": 16.0, \"status\": \"placed\", \"discount_code\": \"OLD20\"}"
+  },
+  "created_at": 1795308747.4987679
+}

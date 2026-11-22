@@ -1,0 +1,34 @@
+{
+  "id": "TW-102-escalate_to_human-ab7d09",
+  "action": "escalate_to_human",
+  "ticket": "TW-102",
+  "status": "AWAITING_APPROVAL",
+  "reason": "the agent could not finish safely on its own",
+  "payload": {
+    "route": "new_feature",
+    "reason": "new behaviour",
+    "lint_issues": [],
+    "verdicts": [
+      {
+        "test": "Cart quantity limits - AC1",
+        "verdict": "test_bug",
+        "source": "rule:setup_step",
+        "reason": "step 1 of 1 failed: missing field id; product_id: expected 'integer', got 1; quantity: expected 'integer', got 10; missing field total_price; detail does not contain 'quantity'; items do not contain {'id': 'integer', 'product_id': 'integer', 'quantity': 'integer', 'total_price': 'float'}; cannot save cid: field 'id' not in response",
+        "fix_instruction": "Step 1 failed (missing field id; product_id: expected 'integer', got 1; quantity: expected 'integer', got 10; missing field total_price; detail does not contain 'quantity'; items do not contain {'id': 'integer', 'product_id': 'integer', 'quantity': 'integer', 'total_price': 'float'}; cannot save cid: field 'id' not in response). Fix the setup so the call can succeed; see the team conventions."
+      },
+      {
+        "test": "cart quantity limit - adding product with quantity 11",
+        "verdict": "test_bug",
+        "source": "rule:no_detail_field",
+        "reason": "detail_contains on a response without a detail field",
+        "fix_instruction": "Successful responses have no 'detail'. For lists use items_contain or items_not_contain with the item's fields, e.g. {\"name\": \"...\"}."
+      },
+      {
+        "test": "cart quantity limits - AC3",
+        "verdict": "pass",
+        "source": "runner"
+      }
+    ]
+  },
+  "created_at": 1795309224.065006
+}

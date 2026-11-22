@@ -1,0 +1,80 @@
+ticket: TW-111
+tests:
+- name: 'AC1: order placed'
+  criterion: AC1
+  category: happy_path
+  steps:
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 2
+    expect:
+      status: 201
+  - method: POST
+    path: /orders
+    expect:
+      status: 201
+    as: alice
+    json:
+      discount_code: WELCOME10
+- name: 'AC2: order cancelled'
+  criterion: AC2
+  category: happy_path
+  steps:
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 2
+    expect:
+      status: 201
+  - as: alice
+    method: POST
+    path: /orders
+    expect:
+      status: 201
+    save:
+      oid: id
+  - method: POST
+    path: /orders/${oid}/cancel
+    expect:
+      status: 200
+    as: alice
+- name: 'AC1: order not shown'
+  criterion: AC1
+  category: scenario
+  steps:
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 2
+    expect:
+      status: 201
+  - as: alice
+    method: POST
+    path: /orders
+    expect:
+      status: 201
+  - as: alice
+    method: POST
+    path: /orders/${oid}/cancel
+    json:
+      discount_code: WELCOME10
+    expect:
+      status: 200
+    save:
+      var_name: oid
+  - as: alice
+    method: POST
+    path: /orders
+    expect:
+      status: 200
+      items_not_contain:
+        id: ${oid}
+    save:
+      var_name: oid
