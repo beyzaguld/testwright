@@ -102,7 +102,7 @@ flowchart TD
 
 ## Current results
 
-Final benchmark run `runs/eval/full4` (Qwen2.5-3B local, 12 tickets, 8 buggy builds). The details and the threats to validity are in `docs/progress_report.md`, Section 4.
+Final benchmark run `runs/eval/full5` (Qwen2.5-3B local, 12 tickets, 8 buggy builds). The details and the threats to validity are in `docs/progress_report.md`, Section 4.
 
 | Metric | Testwright | One-shot baseline |
 |---|---|---|

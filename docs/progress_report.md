@@ -103,7 +103,7 @@ Tool results are truncated before they re-enter the context (observation masking
 - **Model:** Qwen2.5-3B-Instruct (4-bit), local, temperature 0. One run takes about one hour on an 8 GB M1.
 - `python -m evals.run_eval` writes every suite, trace and metric to `runs/eval/<run>/`.
 
-**Table 2: results (final run `full4`).**
+**Table 2: results (final run `full5`, same numbers as `full4`).**
 
 | Metric | Testwright | One-shot baseline |
 |---|---|---|
@@ -118,7 +118,7 @@ Tool results are truncated before they re-enter the context (observation masking
 | Circuit-breaker trips (all 20 runs) | 4 | — |
 | RAG triad, LLM judge 1–5 (context relevance / groundedness / answer relevance) | 2.9 / 2.9 / 2.6 | — |
 
-**How we got there.** We ran the full benchmark five times. After each run we read the traces and fixed the main cause of failure.
+**How we got there.** We ran the full benchmark six times. After each run we read the traces and fixed the main cause of failure.
 
 | Run | Tests ready (clean) | False bug reports | Mutation score | Buggy: bug reported · hidden | LLM calls / ticket |
 |---|---|---|---|---|---|
@@ -127,6 +127,7 @@ Tool results are truncated before they re-enter the context (observation masking
 | full2 | 7 | 1 | 9/11 | 6/8 · 0 | 9.9 |
 | full3 | 10 | 0 | 11/11 | 8/8 · 0 | 6.5 |
 | full4 | 10 | 0 | 11/11 | 8/8 · 0 | 5.9 |
+| full5 (final code) | 10 | 0 | 11/11 | 8/8 · 0 | 5.9 |
 
 Failures we saw, and what fixed each one:
 
@@ -140,12 +141,12 @@ Failures we saw, and what fixed each one:
 
 **Threats to validity (honest reading of Table 2).**
 
-- **Same tickets for tuning and testing.** We fixed failures on the same 12 tickets we report on, so the full4 numbers overestimate how the agent would do on unseen tickets. This is the main reason we plan an external benchmark (Section 5).
+- **Same tickets for tuning and testing.** We fixed failures on the same 12 tickets we report on, so the final numbers overestimate how the agent would do on unseen tickets. This is the main reason we plan an external benchmark (Section 5).
 - **Deterministic code does much of the work.** Skeleton fallbacks were used 14 times and the fallback plan twice in 20 runs (full4). The 3B model alone does not produce these numbers. The agent's value is in the graph, the evidence rules and the fixture library around the model.
 - **Weak judge.** The RAG-triad judge is the same 3B model and gives almost the same score to everything (2–3). We report it but do not trust it yet. It needs calibration against human labels or a stronger judge model.
 - **Weak baseline.** The baseline fails mostly because a 3B model cannot write a long, valid YAML file in one shot. With a larger model the gap would be smaller.
 - **Error responses.** In full3 one TW-101 test asserted `items_contain` on an error response, so it also failed on the clean build. A rule now requires `detail_contains` for error responses. In full4 every final suite, including the buggy-build suites, passes on the clean build.
-- **Consistency (pass@k vs pass^k).** We ran TW-101, TW-104 and TW-111 three times each at temperature 0.7. pass@3 was 3/3 and pass^3 was 2/3; 7 of 9 single runs succeeded. TW-104 and TW-111 succeeded every time, while TW-101 failed twice. In one run the critic accepted an invented message ("Unknown code") as evidence because those words appear unquoted in the criterion, which led to a false bug report. In the other, a test expected 200 where the criterion states no status and the API returns 201, and the repair loop could not fix it. Both rules are now stricter: only quoted messages count as evidence, and an unstated success code may be corrected within the 2xx class. These fixes came after full4. So a single run at temperature 0 overstates reliability, and pass^k is the number to improve.
+- **Consistency (pass@k vs pass^k).** We ran TW-101, TW-104 and TW-111 three times each at temperature 0.7. pass@3 was 3/3 and pass^3 was 2/3; 7 of 9 single runs succeeded. TW-104 and TW-111 succeeded every time, while TW-101 failed twice. In one run the critic accepted an invented message ("Unknown code") as evidence because those words appear unquoted in the criterion, which led to a false bug report. In the other, a test expected 200 where the criterion states no status and the API returns 201, and the repair loop could not fix it. Both rules are now stricter: only quoted messages count as evidence, and an unstated success code may be corrected within the 2xx class. These fixes came after full4. With them, TW-101 and TW-109 succeeded in 3/3 runs each at temperature 0.7, and full5 (temperature 0, final code) reproduced the full4 numbers. Nine runs per ticket is still a small sample, so pass^k on more tickets with larger k remains on our list.
 
 ## 5. What we learned and what is next
 
