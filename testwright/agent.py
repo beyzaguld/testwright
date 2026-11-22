@@ -271,6 +271,10 @@ def stated_outcomes(criterion_text: str) -> dict:
     m = re.search(r'status "(\w+)"', criterion_text)
     if m:
         out.setdefault("json", {})["status"] = m.group(1)
+    m = re.search(r'message (?:containing|that contains|with) "([^"]+)"', criterion_text)
+    if m:
+        out["detail_contains"] = m.group(1)
+        return out
     neg = re.search(r"(?:does not|doesn't) (?:return|contain|show|include|list) (?:the )?([A-Z][a-z]+(?: [a-z]+)?)",
                     criterion_text)
     if neg:
@@ -372,6 +376,9 @@ def alignment_problems(test: dict, case: dict | None, criterion_text: str) -> li
     miss = missing_outcomes(test, criterion_text)
     if miss:
         problems.append(f"assert the outcome the criterion states in the last step: {json.dumps(miss)}")
+    last_expect = test["steps"][-1].get("expect") or {}
+    if (final_status(test) or 0) >= 400 and ({"items_contain", "items_not_contain"} & set(last_expect)):
+        problems.append("error responses carry a 'detail' message, not items: use detail_contains")
     q = missing_query(test, criterion_text)
     if q:
         problems.append(f"send the query parameters the criterion names in the last step: \"query\": {json.dumps(q)}")
@@ -492,6 +499,18 @@ def auto_repair(test: dict, verdict: dict, criterion_text: str, endpoint_key: st
                 else:
                     e[key] = val
             changed = True
+    if verdict.get("source") == "rule:alignment" and "not items" in verdict.get("reason", "") and t["steps"]:
+        e = t["steps"][-1].setdefault("expect", {})
+        for key in ("items_contain", "items_not_contain"):
+            vals = e.pop(key, None)
+            if isinstance(vals, dict) and key == "items_contain":
+                stated = [str(v) for v in vals.values() if str(v).lower() in crit]
+                if stated:
+                    e["detail_contains"] = stated[0]
+        want = stated_outcomes(criterion_text).get("detail_contains")
+        if want:
+            e["detail_contains"] = want
+        changed = True
     if verdict.get("source") == "rule:alignment" and "query parameters" in verdict.get("reason", "") and t["steps"]:
         q = missing_query(t, criterion_text)
         if q:
@@ -973,14 +992,16 @@ def build_graph(rt: Runtime):
                                  "fix_instruction": "Remove or correct these assertions; only assert what the criterion "
                                                     "states: " + "; ".join(unstated)})
                 continue
-            if "detail does not contain" in failure_text and not r.get("detail"):
+            status_failed = bool(re.search(r"status \d+ != \d+", failure_text))
+            if "detail does not contain" in failure_text and not r.get("detail") and not status_failed:
                 verdicts.append({"test": r["name"], "verdict": "test_bug", "source": "rule:no_detail_field",
                                  "reason": "detail_contains on a response without a detail field",
                                  "fix_instruction": "Successful responses have no 'detail'. For lists use items_contain or "
                                                     "items_not_contain with the item's fields, e.g. {\"name\": \"...\"}."})
                 continue
             status_ev = [e for e in evidence if e.startswith("expected status")]
-            if status_ev and len(status_ev) == len(evidence):
+            # A stated message that is missing because the status is already wrong adds no new doubt.
+            if status_ev and all(e.startswith(("expected status", "message ")) for e in evidence):
                 # The test is aligned with its criterion, asserts nothing unstated, and the API returned a different
                 # status than the one the ticket states: the runner's evidence decides, no LLM opinion needed.
                 verdicts.append({"test": r["name"], "verdict": "product_bug", "source": "rule:stated_status",

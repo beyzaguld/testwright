@@ -161,3 +161,15 @@ def test_scenario_outcome_and_skeleton_runs():
     suite = Suite.model_validate({"ticket": "T", "tests": [sk]})
     assert run_suite(suite, set())[0].passed
     assert not run_suite(suite, {"B11_CANCELLED_LISTED_AS_ACTIVE"})[0].passed
+
+
+def test_error_response_items_assertion_is_repaired():
+    from testwright.agent import alignment_problems, auto_repair
+    crit = 'An expired code (OLD20) is rejected with 400 and a message containing "expired".'
+    test = {"name": "t", "criterion": "AC2", "steps": [
+        {"as": "alice", "method": "POST", "path": "/orders", "json": {"discount_code": "OLD20"},
+         "expect": {"status": 400, "items_contain": {"name": "expired"}}}]}
+    probs = alignment_problems(test, {"endpoint": "POST /orders", "expected_status": 400}, crit)
+    assert any("not items" in p for p in probs)
+    fixed = auto_repair(test, {"source": "rule:alignment", "reason": "; ".join(probs)}, crit, "POST /orders")
+    assert fixed["steps"][-1]["expect"] == {"status": 400, "detail_contains": "expired"}

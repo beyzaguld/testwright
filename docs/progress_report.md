@@ -95,11 +95,77 @@ Tool results are truncated before they re-enter the context (observation masking
 
 ## 4. Evaluation
 
-{{RESULTS}}
+**Setup.**
+
+- 12 labelled tickets: 4 new feature, 1 bug fix, 3 changes to existing behaviour, 2 access control, 1 no test needed, 1 vague ("make checkout faster", must go to a human).
+- Every ticket runs on the **clean** build. The 8 testable tickets with a planted bug in scope also run on a **buggy** build, where the agent must report the bug and must not edit the test until it passes.
+- **Baseline:** one LLM call with the ticket, spec and DSL reference. This is today's n8n flow.
+- **Model:** Qwen2.5-3B-Instruct (4-bit), local, temperature 0. One run takes about one hour on an 8 GB M1.
+- `python -m evals.run_eval` writes every suite, trace and metric to `runs/eval/<run>/`.
+
+**Table 2: results (final run `full3`).**
+
+| Metric | Testwright | One-shot baseline |
+|---|---|---|
+| Routing accuracy (12 tickets) | 12/12 | no routing |
+| Testable tickets finished with tests ready (clean build) | 10/10 | — |
+| False bug reports on the clean build | 0 | — |
+| Suite pass rate on clean build (avg) | 100% | 50% (only 4/10 suites parsed) |
+| Criteria coverage (avg) | 100% | 0% |
+| Mutation score (planted bugs killed by the final suites) | 11/11 | 1/11 |
+| Buggy builds: bug reported / hidden by editing a test | 8/8 · 0 | never runs the tests |
+| Avg LLM calls · tokens · wall time per ticket | 6.5 · 8,270 · 110 s | 1 · 1,820 · — |
+| Circuit-breaker trips (all 20 runs) | 5 | — |
+| RAG triad, LLM judge 1–5 (context relevance / groundedness / answer relevance) | 2.9 / 3.0 / 3.0 | — |
+
+**How we got there.** We ran the benchmark four times. After each run we read the traces and fixed the main cause of failure.
+
+| Run | Tests ready (clean) | False bug reports | Mutation score | Buggy: bug reported · hidden | LLM calls / ticket |
+|---|---|---|---|---|---|
+| dev1 (clean only) | 8 | 2 | 7/11 | — | 8.2 |
+| full1 | 8 | 0 | 8/11 | 5/8 · 1 | 8.5 |
+| full2 | 7 | 1 | 9/11 | 6/8 · 0 | 9.9 |
+| full3 | 10 | 0 | 11/11 | 8/8 · 0 | 6.5 |
+
+Failures we saw, and what fixed each one:
+
+- **Test without a query parameter.** On TW-109 the model called `GET /products` without `max_price`. The alignment check now requires the query parameters the criterion names, and a deterministic repair adds them.
+- **Wrong endpoint.** On TW-104 AC2 ("Cancelling a newly placed order") the planner chose `POST /orders`. The plan validator now trusts the endpoint the criterion names or describes.
+- **Vacuous scenario test.** On TW-111 a test placed and cancelled an order but asserted nothing about the list. Scenario criteria now state an outcome on "that order" (`items_not_contain {id: ${oid}}`).
+- **Bug hidden by vacuous tests (full1, TW-109).** The suite passed on the buggy build because its tests asserted nothing the criterion states. The stated-outcome check now rejects such tests.
+- **Repair loop that does not converge.** When the LLM fixer repeats the same failure, the stuck tests are replaced once by a skeleton built from the fixture and step libraries, and the runner and critic judge the skeleton again.
+- **First TW-101 run:** 60 LLM calls and an escalation. Now: 8 calls, tests ready.
+
+**Threats to validity (honest reading of Table 2).**
+
+- **Same tickets for tuning and testing.** We fixed failures on the same 12 tickets we report on, so the full3 numbers overestimate how the agent would do on unseen tickets. This is the main reason we plan an external benchmark (Section 5).
+- **Deterministic code does much of the work.** Skeleton fallbacks were used 14 times and the fallback plan twice in 20 runs. The 3B model alone does not produce these numbers. The agent's value is in the graph, the evidence rules and the fixture library around the model.
+- **Weak judge.** The RAG-triad judge is the same 3B model and gives almost the same score to everything (2–3). We report it but do not trust it yet. It needs calibration against human labels or a stronger judge model.
+- **Weak baseline.** The baseline fails mostly because a 3B model cannot write a long, valid YAML file in one shot. With a larger model the gap would be smaller.
+- **One known flaw in full3.** On the TW-101 buggy build, the AC2 test asserted `items_contain` on an error response. The bug report was correct, but that test also failed on the clean build. After full3 we added a rule that error responses are checked with `detail_contains`, plus a deterministic repair, and verified it on TW-101 and TW-105.
+- **Single run per ticket at temperature 0.** We have not measured consistency yet. `evals/consistency.py` (pass@k vs pass^k at temperature 0.7) is ready to run.
 
 ## 5. What we learned and what is next
 
-{{LEARNED}}
+**What we learned.**
+
+- A local 3B model makes many small mistakes:
+  - it copies prompt examples,
+  - it forgets setup steps such as filling the cart,
+  - it invents error messages and then calls the API buggy,
+  - it writes tests that pass without testing anything.
+- A bigger prompt did not fix these. Deterministic code around the model did: the linter, alignment and stated-outcome checks, evidence rules in the critic, the fixture and step libraries, loop detection, and the tool cache.
+- **"Evidence beats opinion."** The critic decides from the runner output and the ticket text first, and asks the LLM only when that evidence is ambiguous. This removed every false bug report in our benchmark.
+- Routing by **kind of change** (the feedback point) pays off. The bug-fix route can apply a differential check, access control can use a code-built matrix, and the no-test and vague tickets end with almost no LLM calls.
+- Tracing every LLM call, tool call and gate was what made debugging possible. Every fix above started from a trace.
+
+**Next steps (until the final presentation).**
+
+1. **External evaluation:** port the harness to REST APIs from the EvoMaster Benchmark (EMB) and write new tickets we have not tuned on. Keep SWT-bench's fail-to-pass criterion for the bug-fix route.
+2. **Consistency:** run pass@k / pass^k at k = 3–5.
+3. **Larger model per route** through Ollama or vLLM (the backend is already OpenAI-compatible). Compare quality, calls and cost, and calibrate the RAG judge against our own labels.
+4. **ReAct inside workers** (Lecture 7), so workers can inspect the endpoint or a previous run before writing.
+5. **Integration:** export suites to the team's real test language, and connect the approval queue to GitHub pull requests and Jira.
 
 ## 6. Contributions
 

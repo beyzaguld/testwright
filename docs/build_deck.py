@@ -435,7 +435,7 @@ def build(results_path: Path | None, out: Path):
     d.box(s, M, Inches(1.9), Inches(5.9), Inches(4.4), "Learned", [
         "A local 3B model copies examples, forgets setup steps and invents error messages.",
         "Fixes that worked were deterministic: linter, fixture library, evidence rules, alignment check, loop detection, tool cache.",
-        "In our first TW-101 run: 60 LLM calls and an escalation. After the fixes: 7 calls, tests ready."], kind="code", body_size=15, title_size=17)
+        "In our first TW-101 run: 60 LLM calls and an escalation. After the fixes: 8 calls, tests ready. Benchmark: 11/11 planted bugs caught, 0 false bug reports (tuned on the same tickets)."], kind="code", body_size=15, title_size=17)
     d.box(s, Inches(6.8), Inches(1.9), Inches(5.9), Inches(4.4), "Next", [
         "ReAct reasoning inside workers (Lecture 7)",
         "Larger model per route via Ollama / vLLM; compare cost and quality",
@@ -463,7 +463,9 @@ def results_script(S: dict) -> str:
     if b.get("runs"):
         parts.append(f"On buggy builds the agent reported the bug in {b['bug_reported']} of {b['runs']} runs, and hid it by editing a test "
                      f"in {b['bug_hidden_by_test_edit']}.")
-    parts.append(f"The price is about {tr.get('llm_calls')} LLM calls per ticket instead of one.")
+    parts.append(f"The price is about {tr.get('llm_calls')} LLM calls per ticket instead of one. "
+                 "One honest note: we debugged on these same twelve tickets, so the numbers are optimistic. "
+                 "Our next step is new tickets on an external benchmark.")
     return " ".join(parts)
 
 
