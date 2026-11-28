@@ -123,8 +123,19 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m testwright.cli run TW-101 --bugs B1_EXPIRED_DISCOUNT_ACCEPTED   # a buggy build
 .venv/bin/python -m testwright.cli run TW-102 --tools mcp                           # tools over MCP
 .venv/bin/python -m testwright.cli queue              # items awaiting human approval
-.venv/bin/python -m evals.run_eval                    # full evaluation
+.venv/bin/python -m evals.run_eval                    # full evaluation (agent + baselines)
+.venv/bin/python -m evals.run_eval --baseline-only    # baselines only
 ```
+
+### Baselines (`evals/baselines.py`)
+
+| Baseline | What it is |
+|---|---|
+| `one_shot` | Today's n8n flow, unchanged: one prompt, one file, no checks. |
+| `one_shot_fair` | The same single call, but the prompt states the format rules the scorer relies on (`criterion` is the AC id, no unknown keys). |
+| `retry` | Compute-matched loop: generate, lint, run in the sandbox, feed the errors back, regenerate. It stops when the suite is clean and passes, or at `--retry-calls` (default 6) / `--retry-tokens` (default 7,400, Testwright's average). It also runs on the buggy builds, to measure how often it edits a test that caught the bug until the bug is hidden. |
+
+Every baseline suite is scored **strictly** (the same schema and linter as the agent's suites) and **leniently** (unknown keys dropped, criterion text mapped to its id, invalid tests dropped one at a time). Raw replies, traces and suites are saved under `runs/eval/<run>/baselines/<variant>/`.
 
 The default LLM is `mlx-community/Qwen2.5-3B-Instruct-4bit`, run locally on Apple Silicon with mlx-lm. To use Ollama or vLLM instead:
 
@@ -140,7 +151,7 @@ demo_api/       ShopAPI (FastAPI), its OpenAPI contract, 11 switchable planted b
 data/           12 tickets with labels, and the existing test suite
 testwright/     agent.py (graph), llm.py, tools.py, mcp_server.py, mcp_client.py, memory.py,
                 linter.py, sandbox.py, spec.py, dsl.py, hitl.py, trace.py, prompts.py, cli.py
-evals/          run_eval.py (Lecture 6 checklist + baseline)
+evals/          run_eval.py (Lecture 6 checklist), baselines.py (one-shot, fair one-shot, retry loop)
 tests/          unit tests (scripted LLM)
 docs/           progress report
 ```
