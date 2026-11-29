@@ -1,0 +1,25 @@
+{
+  "ticket": "TW-109-one_shot_fair-clean",
+  "metrics": {
+    "llm_calls": 1,
+    "tool_calls": 0,
+    "redundant_tool_calls": 0,
+    "tokens": 4248,
+    "latency_s": 115.1,
+    "breaker_trips": 0,
+    "failed_llm_parses": 0
+  },
+  "breaker_trips": [],
+  "events": [
+    {
+      "node": "baseline",
+      "kind": "llm",
+      "name": "one_shot_fair",
+      "ok": true,
+      "tokens_in": 1248,
+      "tokens_out": 3000,
+      "latency_s": 115.1,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    }
+  ]
+}

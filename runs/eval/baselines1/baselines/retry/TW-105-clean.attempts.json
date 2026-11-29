@@ -1,0 +1,26 @@
+[
+  {
+    "call": 1,
+    "raw": "{\"ticket\": 105, \"tests\": [{\"name\": \"test_empty_cart_400\", \"criterion\": 1, \"category\": \"negative\", \"steps\": [{\"as\": \"alice\", \"method\": \"POST\", \"path\": \"/orders\", \"expect\": {\"status\": 400, \"json\": {}, \"detail_contains\": \"cart is empty\"}}]}]}",
+    "extracted": true,
+    "ok": false,
+    "suite_yaml": "ticket: TW-105\ntests:\n- name: test_empty_cart_400\n  criterion: 1\n  category: negative\n  steps:\n  - as: alice\n    method: POST\n    path: /orders\n    expect:\n      status: 400\n      json: {}\n      detail_contains: cart is empty\n",
+    "feedback": "Linter errors:\n- L001 file does not parse as a test suite: 1 validation error for Suite tests.0.criterion   Input should be a valid string [type=string_type, input_value=1, input_type=int]     For further information visit https://errors.pydantic.dev/2.14/v/string_type"
+  },
+  {
+    "call": 2,
+    "raw": "{\"ticket\": \"TW-105\", \"tests\": [  {    \"name\": \"test_empty_cart_400\",    \"criterion\": \"1\",    \"category\": \"negative\",    \"steps\": [      {        \"as\": \"alice\",        \"method\": \"POST\",        \"path\": \"/orders\",        \"expect\": {          \"status\": 400,          \"json\": {},          \"detail_contains\": \"cart is empty\"        }      }    ]  }]}",
+    "extracted": true,
+    "ok": false,
+    "suite_yaml": "ticket: TW-105\ntests:\n- name: test_empty_cart_400\n  criterion: '1'\n  category: negative\n  steps:\n  - as: alice\n    method: POST\n    path: /orders\n    expect:\n      status: 400\n      json: {}\n      detail_contains: cart is empty\n",
+    "feedback": "Linter errors:\n- L003 [test_empty_cart_400] criterion '1' is not one of ['AC1']"
+  },
+  {
+    "call": 3,
+    "raw": "{\"ticket\": \"TW-105\", \"tests\": [  {  \"name\": \"test_empty_cart_400\",  \"criterion\": \"AC1\",  \"category\": \"negative\",  \"steps\": [    {      \"as\": \"alice\",      \"method\": \"POST\",      \"path\": \"/orders\",      \"expect\": {        \"status\": 400,        \"json\": {},        \"detail_contains\": \"cart is empty\"      }    }  ]}]}",
+    "extracted": true,
+    "ok": true,
+    "suite_yaml": "ticket: TW-105\ntests:\n- name: test_empty_cart_400\n  criterion: AC1\n  category: negative\n  steps:\n  - as: alice\n    method: POST\n    path: /orders\n    expect:\n      status: 400\n      json: {}\n      detail_contains: cart is empty\n",
+    "feedback": "ok"
+  }
+]

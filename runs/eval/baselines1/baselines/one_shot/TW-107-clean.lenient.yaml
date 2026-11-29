@@ -1,0 +1,13 @@
+ticket: TW-107
+tests:
+- name: Test GET /products/999 returns 404
+  category: negative
+  steps:
+  - as: admin
+    method: GET
+    path: /products/999
+    expect:
+      status: 404
+      json: null
+      detail_contains: Product not found
+  criterion: unmapped

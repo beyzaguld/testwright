@@ -1,0 +1,51 @@
+ticket: TW-104
+tests:
+- name: TestCancelShippedOrderReturns409
+  criterion: AC1
+  category: negative
+  steps:
+  - as: bob
+    method: GET
+    path: /products
+  - as: bob
+    method: POST
+    path: /orders
+    json:
+      discount_code: WELCOME10
+    save:
+      oid: order_100
+  - as: bob
+    method: GET
+    path: /orders/order_100
+  - as: bob
+    method: POST
+    path: /orders/order_100/cancel
+    expect:
+      status: 409
+      json: {}
+      detail_contains: Order already shipped or cancelled
+- name: TestCancelNewOrderReturns200
+  criterion: AC2
+  category: negative
+  steps:
+  - as: bob
+    method: GET
+    path: /products
+  - as: bob
+    method: POST
+    path: /orders
+    json:
+      discount_code: OLD20
+    save:
+      oid: order_101
+  - as: bob
+    method: GET
+    path: /orders/order_101
+  - as: bob
+    method: POST
+    path: /orders/order_101/cancel
+    expect:
+      status: 200
+      json:
+        status: cancelled
+      detail_contains: ''

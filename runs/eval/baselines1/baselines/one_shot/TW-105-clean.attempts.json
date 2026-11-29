@@ -1,0 +1,8 @@
+[
+  {
+    "call": 1,
+    "raw": "{\"ticket\": 105, \"tests\": [ { \"name\": \"Test placing an order with an empty cart returns 400\", \"category\": \"negative\", \"criterion\": \"Cart is empty\", \"steps\": [ { \"as\": \"alice\", \"method\": \"POST\", \"path\": \"/orders\", \"expect\": { \"status\": 400, \"json\": {}, \"detail_contains\": \"cart is empty\" } } ] } ]}",
+    "extracted": true,
+    "suite_yaml": "ticket: TW-105\ntests:\n- name: Test placing an order with an empty cart returns 400\n  category: negative\n  criterion: Cart is empty\n  steps:\n  - as: alice\n    method: POST\n    path: /orders\n    expect:\n      status: 400\n      json: {}\n      detail_contains: cart is empty\n"
+  }
+]

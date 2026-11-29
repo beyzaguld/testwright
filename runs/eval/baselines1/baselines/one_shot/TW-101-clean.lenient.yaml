@@ -1,0 +1,131 @@
+ticket: TW-101
+tests:
+- name: Test valid discount code reduces total by 10%
+  category: happy_path
+  criterion: AC1
+  steps:
+  - as: alice
+    method: POST
+    path: /auth/login
+    json:
+      username: alice
+      password: password
+    expect:
+      status: 200
+      json:
+        token: some_token
+  - as: alice
+    method: POST
+    path: /products
+    json:
+      name: Coffee beans
+      price: 12.5
+      stock: 10
+    expect:
+      status: 201
+      json:
+        id: 1
+        name: Coffee beans
+        price: 12.5
+        stock: 10
+  - as: alice
+    method: POST
+    path: /products
+    json:
+      name: French press
+      price: 30.0
+      stock: 10
+    expect:
+      status: 201
+      json:
+        id: 2
+        name: French press
+        price: 30.0
+        stock: 10
+  - as: alice
+    method: POST
+    path: /products
+    json:
+      name: Grinder
+      price: 80.0
+      stock: 10
+    expect:
+      status: 201
+      json:
+        id: 3
+        name: Grinder
+        price: 80.0
+        stock: 10
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 2
+    expect:
+      status: 201
+      json:
+        items:
+        - product_id: 1
+          quantity: 2
+  - as: alice
+    method: POST
+    path: /orders
+    json:
+      discount_code: WELCOME10
+    expect:
+      status: 201
+      json:
+        id: 100
+        items:
+        - product_id: 1
+          quantity: 2
+          price: 12.5
+        total: 25.0
+        discount:
+          code: WELCOME10
+          percentage: 10
+        status: active
+  - as: alice
+    method: GET
+    path: /orders
+    expect:
+      status: 200
+      json:
+        items:
+        - id: 100
+          items:
+          - product_id: 1
+            quantity: 2
+            price: 12.5
+          total: 25.0
+          discount:
+            code: WELCOME10
+            percentage: 10
+          status: active
+- name: Test expired discount code is rejected with 400 and a message containing 'expired'
+  category: negative
+  criterion: AC2
+  steps:
+  - as: alice
+    method: POST
+    path: /orders
+    json:
+      discount_code: OLD20
+    expect:
+      status: 400
+      json:
+        detail: Discount code OLD20 is expired.
+- name: Test unknown discount code is rejected with 404
+  category: negative
+  criterion: AC3
+  steps:
+  - as: alice
+    method: POST
+    path: /orders
+    json:
+      discount_code: UNKNOWN
+    expect:
+      status: 404
+      json:
+        detail: Discount code UNKNOWN not found.

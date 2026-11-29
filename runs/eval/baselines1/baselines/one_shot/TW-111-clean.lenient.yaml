@@ -1,0 +1,42 @@
+ticket: TW-111
+tests:
+- name: Test Order Placement and Cancellation
+  category: happy_path
+  criterion: Ensure cancelled orders are not visible in active orders list
+  steps:
+  - as: alice
+    method: POST
+    path: /auth/login
+    json:
+      username: alice
+      password: password123
+    expect:
+      status: 200
+      json:
+        token: '...'
+  - as: alice
+    method: POST
+    path: /products
+    json:
+      name: Coffee beans
+      price: 12.5
+      stock: 100
+    expect:
+      status: 201
+      json:
+        id: 1
+        name: Coffee beans
+        price: 12.5
+        stock: 100
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 2
+    expect:
+      status: 201
+      json:
+        id: 1
+        product_id: 1
+        quantity: 2

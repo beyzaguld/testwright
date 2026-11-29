@@ -1,0 +1,8 @@
+[
+  {
+    "call": 1,
+    "raw": "{\"ticket\": 110, \"tests\": [ { \"name\": \"test_login_wrong_password_401\", \"criterion\": \"AC1\", \"category\": \"auth\", \"steps\": [ { \"as\": \"alice\", \"method\": \"POST\", \"path\": \"/auth/login\", \"json\": {\"username\": \"alice\", \"password\": \"wrongpassword\"}, \"expect\": { \"status\": 401, \"json\": {}, \"detail_contains\": \"invalid credentials\" } } ] }, { \"name\": \"test_login_right_password_200\", \"criterion\": \"AC2\", \"category\": \"auth\", \"steps\": [ { \"as\": \"alice\", \"method\": \"POST\", \"path\": \"/auth/login\", \"json\": {\"username\": \"alice\", \"password\": \"password123\"}, \"expect\": { \"status\": 200, \"json\": {}, \"detail_contains\": \"\" } } ] } ]}",
+    "extracted": true,
+    "suite_yaml": "ticket: TW-110\ntests:\n- name: test_login_wrong_password_401\n  criterion: AC1\n  category: auth\n  steps:\n  - as: alice\n    method: POST\n    path: /auth/login\n    json:\n      username: alice\n      password: wrongpassword\n    expect:\n      status: 401\n      json: {}\n      detail_contains: invalid credentials\n- name: test_login_right_password_200\n  criterion: AC2\n  category: auth\n  steps:\n  - as: alice\n    method: POST\n    path: /auth/login\n    json:\n      username: alice\n      password: password123\n    expect:\n      status: 200\n      json: {}\n      detail_contains: ''\n"
+  }
+]

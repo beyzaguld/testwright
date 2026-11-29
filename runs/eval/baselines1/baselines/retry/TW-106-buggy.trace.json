@@ -1,0 +1,55 @@
+{
+  "ticket": "TW-106-retry-buggy",
+  "metrics": {
+    "llm_calls": 4,
+    "tool_calls": 0,
+    "redundant_tool_calls": 0,
+    "tokens": 8849,
+    "latency_s": 124.8,
+    "breaker_trips": 0,
+    "failed_llm_parses": 0
+  },
+  "breaker_trips": [],
+  "events": [
+    {
+      "node": "baseline",
+      "kind": "llm",
+      "name": "retry",
+      "ok": true,
+      "tokens_in": 1246,
+      "tokens_out": 466,
+      "latency_s": 26.65,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "baseline",
+      "kind": "llm",
+      "name": "retry",
+      "ok": true,
+      "tokens_in": 1872,
+      "tokens_out": 507,
+      "latency_s": 32.92,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "baseline",
+      "kind": "llm",
+      "name": "retry",
+      "ok": true,
+      "tokens_in": 1872,
+      "tokens_out": 507,
+      "latency_s": 32.75,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "baseline",
+      "kind": "llm",
+      "name": "retry",
+      "ok": true,
+      "tokens_in": 1872,
+      "tokens_out": 507,
+      "latency_s": 32.34,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    }
+  ]
+}

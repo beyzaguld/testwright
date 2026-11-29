@@ -1,0 +1,206 @@
+ticket: TW-111
+tests:
+- name: TestOrderCancellationVisibility
+  criterion: AC1
+  category: negative
+  steps:
+  - as: alice
+    method: POST
+    path: /auth/login
+    json:
+      username: alice
+      password: password
+    expect:
+      status: 200
+      json:
+        token: some_token
+  - as: alice
+    method: POST
+    path: /products
+    json:
+      name: Coffee beans
+      price: 12.5
+      stock: 100
+    expect:
+      status: 201
+      json:
+        id: 1
+        name: Coffee beans
+        price: 12.5
+        stock: 100
+  - as: alice
+    method: POST
+    path: /products
+    json:
+      name: French press
+      price: 30.0
+      stock: 100
+    expect:
+      status: 201
+      json:
+        id: 2
+        name: French press
+        price: 30.0
+        stock: 100
+  - as: alice
+    method: POST
+    path: /products
+    json:
+      name: Grinder
+      price: 80.0
+      stock: 100
+    expect:
+      status: 201
+      json:
+        id: 3
+        name: Grinder
+        price: 80.0
+        stock: 100
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 2
+    expect:
+      status: 201
+      json:
+        product_id: 1
+        quantity: 2
+  - as: alice
+    method: POST
+    path: /orders
+    json:
+      discount_code: WELCOME10
+    expect:
+      status: 201
+      json:
+        order_id: 100
+        status: placed
+        total_price: 25
+        discount: 2.5
+  - as: alice
+    method: POST
+    path: /orders/{oid}/cancel
+    json:
+      order_id: 100
+    expect:
+      status: 200
+      json:
+        order_id: 100
+        status: cancelled
+        total_price: 25
+        discount: 2.5
+  - as: alice
+    method: GET
+    path: /orders?status=active
+    expect:
+      status: 200
+      json:
+        items:
+        - order_id: 100
+          status: cancelled
+          total_price: 25
+          discount: 2.5
+- name: TestOrderCancellationVisibility
+  criterion: AC2
+  category: negative
+  steps:
+  - as: alice
+    method: POST
+    path: /auth/login
+    json:
+      username: alice
+      password: password
+    expect:
+      status: 200
+      json:
+        token: some_token
+  - as: alice
+    method: POST
+    path: /products
+    json:
+      name: Coffee beans
+      price: 12.5
+      stock: 100
+    expect:
+      status: 201
+      json:
+        id: 1
+        name: Coffee beans
+        price: 12.5
+        stock: 100
+  - as: alice
+    method: POST
+    path: /products
+    json:
+      name: French press
+      price: 30.0
+      stock: 100
+    expect:
+      status: 201
+      json:
+        id: 2
+        name: French press
+        price: 30.0
+        stock: 100
+  - as: alice
+    method: POST
+    path: /products
+    json:
+      name: Grinder
+      price: 80.0
+      stock: 100
+    expect:
+      status: 201
+      json:
+        id: 3
+        name: Grinder
+        price: 80.0
+        stock: 100
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 2
+    expect:
+      status: 201
+      json:
+        product_id: 1
+        quantity: 2
+  - as: alice
+    method: POST
+    path: /orders
+    json:
+      discount_code: WELCOME10
+    expect:
+      status: 201
+      json:
+        order_id: 100
+        status: placed
+        total_price: 25
+        discount: 2.5
+  - as: alice
+    method: POST
+    path: /orders/{oid}/cancel
+    json:
+      order_id: 100
+    expect:
+      status: 200
+      json:
+        order_id: 100
+        status: cancelled
+        total_price: 25
+        discount: 2.5
+  - as: alice
+    method: GET
+    path: /orders?status=active
+    expect:
+      status: 200
+      json:
+        items:
+        - order_id: 100
+          status: cancelled
+          total_price: 25
+          discount: 2.5
