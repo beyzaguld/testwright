@@ -205,7 +205,7 @@ Testwright (\code{full5}) & 10/10 & 100\% & 11/11 (100\%) & 5.9 / 7,404 \\
 \end{minipage}
 
 \smallskip
-\noindent The strict \code{one\_shot} row reproduces the original \code{full5} baseline: 4/10 suites parsed, 0\% criteria coverage, and 1/11 mutants killed. On buggy builds, the retry baseline's final suites caught 1 bug, hid 0 bugs by editing a test, and never caught 7 bugs. Testwright reported bugs in 8/8 buggy runs and hid 0 bugs.
+\noindent The previous Table 2 reported only the original one-shot baseline beside Testwright. It showed 4/10 suites parsed, 0\% criteria coverage and 1/11 mutants killed. The strict \code{one\_shot} row here reproduces those earlier numbers; the additional rows separate format failures from substantive test quality and measure a compute-matched feedback baseline. On buggy builds, retry caught 1 bug with its final suites, hid 0 bugs by editing a test, and never caught 7 bugs. Testwright reported bugs in 8/8 buggy runs and hid 0 bugs.
 
 \bigskip
 \textbf{How we got there.} We ran the full benchmark six times. After each run we read the traces and fixed the main cause of failure.
