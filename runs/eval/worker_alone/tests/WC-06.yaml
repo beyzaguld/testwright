@@ -1,0 +1,12 @@
+name: 'AC1: more expensive products are filtered out'
+criterion: AC1
+category: happy_path
+steps:
+- method: GET
+  path: /products
+  expect:
+    status: 200
+    items_not_contain:
+      name: French press
+  query:
+    max_price: 20

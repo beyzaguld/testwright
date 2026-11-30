@@ -1,0 +1,290 @@
+{
+  "tickets_file": "/Users/aysenilozdemir/testwright/data/heldout_tickets.yaml",
+  "summary": {
+    "tickets": 24,
+    "accuracy": "21/24 (88%)",
+    "per_route": {
+      "new_feature": "4/4",
+      "bug_fix": "4/4",
+      "change_existing": "4/4",
+      "access_control": "2/4",
+      "no_test_needed": "4/4",
+      "human_review": "3/4"
+    },
+    "tricky_tickets": "9/11",
+    "low_confidence_fallbacks": 0,
+    "mistakes": {
+      "access_control -> change_existing": 1,
+      "access_control -> bug_fix": 1,
+      "human_review -> no_test_needed": 1
+    },
+    "avg_llm_calls": 1,
+    "avg_tokens": 550
+  },
+  "rows": [
+    {
+      "ticket": "HO-01",
+      "label": "new_feature",
+      "predicted": "new_feature",
+      "correct": true,
+      "confidence": 0.9,
+      "reason": "new behaviour",
+      "note": null,
+      "llm_calls": 1,
+      "tokens": 569
+    },
+    {
+      "ticket": "HO-02",
+      "label": "new_feature",
+      "predicted": "new_feature",
+      "correct": true,
+      "confidence": 0.9,
+      "reason": "new behaviour is added",
+      "note": null,
+      "llm_calls": 1,
+      "tokens": 550
+    },
+    {
+      "ticket": "HO-03",
+      "label": "new_feature",
+      "predicted": "new_feature",
+      "correct": true,
+      "confidence": 0.9,
+      "reason": "new behaviour",
+      "note": null,
+      "llm_calls": 1,
+      "tokens": 553
+    },
+    {
+      "ticket": "HO-04",
+      "label": "new_feature",
+      "predicted": "new_feature",
+      "correct": true,
+      "confidence": 0.9,
+      "reason": "new behaviour",
+      "note": null,
+      "llm_calls": 1,
+      "tokens": 560
+    },
+    {
+      "ticket": "HO-05",
+      "label": "bug_fix",
+      "predicted": "bug_fix",
+      "correct": true,
+      "confidence": 0.9,
+      "reason": "bug report with reproduction steps",
+      "note": "classic bug report",
+      "llm_calls": 1,
+      "tokens": 592
+    },
+    {
+      "ticket": "HO-06",
+      "label": "bug_fix",
+      "predicted": "bug_fix",
+      "correct": true,
+      "confidence": 0.9,
+      "reason": "bug report with reproduction steps",
+      "note": "no \"Bug:\" prefix",
+      "llm_calls": 1,
+      "tokens": 597
+    },
+    {
+      "ticket": "HO-07",
+      "label": "bug_fix",
+      "predicted": "bug_fix",
+      "correct": true,
+      "confidence": 0.9,
+      "reason": "bug report with reproduction steps",
+      "note": "no \"Bug:\" prefix",
+      "llm_calls": 1,
+      "tokens": 572
+    },
+    {
+      "ticket": "HO-08",
+      "label": "bug_fix",
+      "predicted": "bug_fix",
+      "correct": true,
+      "confidence": 0.9,
+      "reason": "bug report with reproduction steps",
+      "note": "says \"Regression\" instead of \"Bug\"",
+      "llm_calls": 1,
+      "tokens": 565
+    },
+    {
+      "ticket": "HO-09",
+      "label": "change_existing",
+      "predicted": "change_existing",
+      "correct": true,
+      "confidence": 0.9,
+      "reason": "existing cart limit tests need to be updated",
+      "note": null,
+      "llm_calls": 1,
+      "tokens": 567
+    },
+    {
+      "ticket": "HO-10",
+      "label": "change_existing",
+      "predicted": "change_existing",
+      "correct": true,
+      "confidence": 0.9,
+      "reason": "existing rule and response change",
+      "note": "does not say \"update the tests\"",
+      "llm_calls": 1,
+      "tokens": 549
+    },
+    {
+      "ticket": "HO-11",
+      "label": "change_existing",
+      "predicted": "change_existing",
+      "correct": true,
+      "confidence": 0.9,
+      "reason": "existing rule and response change",
+      "note": null,
+      "llm_calls": 1,
+      "tokens": 572
+    },
+    {
+      "ticket": "HO-12",
+      "label": "change_existing",
+      "predicted": "change_existing",
+      "correct": true,
+      "confidence": 0.9,
+      "reason": "existing response code change",
+      "note": "response code change without mentioning tests",
+      "llm_calls": 1,
+      "tokens": 541
+    },
+    {
+      "ticket": "HO-13",
+      "label": "access_control",
+      "predicted": "change_existing",
+      "correct": false,
+      "confidence": 0.85,
+      "reason": "existing behaviour needs to be updated to reflect the new admin access requirement",
+      "note": "reads like a feature",
+      "llm_calls": 1,
+      "tokens": 576
+    },
+    {
+      "ticket": "HO-14",
+      "label": "access_control",
+      "predicted": "access_control",
+      "correct": true,
+      "confidence": 0.85,
+      "reason": "about who may perform an action",
+      "note": null,
+      "llm_calls": 1,
+      "tokens": 553
+    },
+    {
+      "ticket": "HO-15",
+      "label": "access_control",
+      "predicted": "access_control",
+      "correct": true,
+      "confidence": 0.9,
+      "reason": "about who may perform an action",
+      "note": null,
+      "llm_calls": 1,
+      "tokens": 555
+    },
+    {
+      "ticket": "HO-16",
+      "label": "access_control",
+      "predicted": "bug_fix",
+      "correct": false,
+      "confidence": 0.9,
+      "reason": "bug report with reproduction steps",
+      "note": "authentication",
+      "llm_calls": 1,
+      "tokens": 543
+    },
+    {
+      "ticket": "HO-17",
+      "label": "no_test_needed",
+      "predicted": "no_test_needed",
+      "correct": true,
+      "confidence": 0.9,
+      "reason": "Dependency upgrade only, no API behavior changes expected",
+      "note": "has a criterion that sounds testable",
+      "llm_calls": 1,
+      "tokens": 532
+    },
+    {
+      "ticket": "HO-18",
+      "label": "no_test_needed",
+      "predicted": "no_test_needed",
+      "correct": true,
+      "confidence": 0.9,
+      "reason": "code documentation only, no behaviour changes",
+      "note": null,
+      "llm_calls": 1,
+      "tokens": 526
+    },
+    {
+      "ticket": "HO-19",
+      "label": "no_test_needed",
+      "predicted": "no_test_needed",
+      "correct": true,
+      "confidence": 0.9,
+      "reason": "refactoring only",
+      "note": null,
+      "llm_calls": 1,
+      "tokens": 524
+    },
+    {
+      "ticket": "HO-20",
+      "label": "no_test_needed",
+      "predicted": "no_test_needed",
+      "correct": true,
+      "confidence": 0.9,
+      "reason": "refactoring only, no change in behavior",
+      "note": null,
+      "llm_calls": 1,
+      "tokens": 528
+    },
+    {
+      "ticket": "HO-21",
+      "label": "human_review",
+      "predicted": "human_review",
+      "correct": true,
+      "confidence": 0.8,
+      "reason": "no testable expected behaviour",
+      "note": null,
+      "llm_calls": 1,
+      "tokens": 513
+    },
+    {
+      "ticket": "HO-22",
+      "label": "human_review",
+      "predicted": "human_review",
+      "correct": true,
+      "confidence": 0.8,
+      "reason": "no testable expected behaviour",
+      "note": "sounds like a bug",
+      "llm_calls": 1,
+      "tokens": 518
+    },
+    {
+      "ticket": "HO-23",
+      "label": "human_review",
+      "predicted": "human_review",
+      "correct": true,
+      "confidence": 0.8,
+      "reason": "no testable expected behaviour",
+      "note": "sounds like access control",
+      "llm_calls": 1,
+      "tokens": 514
+    },
+    {
+      "ticket": "HO-24",
+      "label": "human_review",
+      "predicted": "no_test_needed",
+      "correct": false,
+      "confidence": 0.8,
+      "reason": "no testable expected behaviour",
+      "note": null,
+      "llm_calls": 1,
+      "tokens": 520
+    }
+  ]
+}

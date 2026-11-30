@@ -1,0 +1,10 @@
+name: Shipped order cannot be cancelled
+criterion: AC1
+category: negative
+steps:
+- as: bob
+  method: POST
+  path: /orders/100/cancel
+  expect:
+    status: 409
+    detail_contains: Order already shipped or cancelled

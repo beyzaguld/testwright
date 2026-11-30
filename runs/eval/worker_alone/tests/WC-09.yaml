@@ -1,0 +1,13 @@
+name: 'AC1: anonymous caller is refused'
+criterion: AC1
+category: auth
+steps:
+- as: anonymous
+  method: POST
+  path: /products
+  json:
+    name: Milk frother
+    price: 25.0
+    stock: 10
+  expect:
+    status: 401

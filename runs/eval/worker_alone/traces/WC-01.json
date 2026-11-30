@@ -1,0 +1,75 @@
+{
+  "ticket": "WC-01",
+  "metrics": {
+    "llm_calls": 2,
+    "tool_calls": 1,
+    "redundant_tool_calls": 0,
+    "tokens": 2410,
+    "latency_s": 29.8,
+    "breaker_trips": 0,
+    "failed_llm_parses": 0
+  },
+  "breaker_trips": [],
+  "events": [
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process method=POST,path=/orders"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_happy_path",
+      "ok": true,
+      "tokens_in": 1001,
+      "tokens_out": 176,
+      "latency_s": 15.92,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "assert the outcome the criterion states in the last step: {\"json\": {\"total\": 27.0}}"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_happy_path",
+      "ok": true,
+      "tokens_in": 1038,
+      "tokens_out": 195,
+      "latency_s": 13.75,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "L004 [Ticket WC-01: Percentage discounts at checkout] step 2: POST /orders/${oid} is not in the OpenAPI spec; L008 [Ticket WC-01: Percentage discounts at checkout] step 2: variable ${oid} is used befo"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "skeleton_fallback",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "C1"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+name: 'AC1: reproduce the empty-cart crash'
+criterion: AC1
+category: regression
+steps:
+- as: bob
+  method: POST
+  path: /orders
+  expect:
+    status: 400
+    detail_contains: cart is empty

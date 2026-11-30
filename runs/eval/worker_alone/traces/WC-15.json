@@ -1,0 +1,75 @@
+{
+  "ticket": "WC-15",
+  "metrics": {
+    "llm_calls": 2,
+    "tool_calls": 1,
+    "redundant_tool_calls": 0,
+    "tokens": 2505,
+    "latency_s": 30.0,
+    "breaker_trips": 0,
+    "failed_llm_parses": 0
+  },
+  "breaker_trips": [],
+  "events": [
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process method=POST,path=/orders"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_scenario",
+      "ok": true,
+      "tokens_in": 985,
+      "tokens_out": 239,
+      "latency_s": 16.11,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "L004 [Two-line order total] step 3: GET /orders/${oid}/total is not in the OpenAPI spec; the last step must call POST /orders (the endpoint of this case)"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_scenario",
+      "ok": true,
+      "tokens_in": 1042,
+      "tokens_out": 239,
+      "latency_s": 13.87,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "L004 [Two-line order total] step 3: GET /orders/${oid}/total is not in the OpenAPI spec; the last step must call POST /orders (the endpoint of this case)"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "skeleton_fallback",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "C1"
+    }
+  ]
+}
