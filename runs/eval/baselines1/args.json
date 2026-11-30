@@ -1,0 +1,15 @@
+{
+  "tickets": null,
+  "no_buggy": false,
+  "no_baseline": false,
+  "no_judge": false,
+  "baseline_only": true,
+  "baselines": [
+    "one_shot",
+    "one_shot_fair",
+    "retry"
+  ],
+  "retry_calls": 6,
+  "retry_tokens": 7400,
+  "out": "runs/eval/baselines1"
+}

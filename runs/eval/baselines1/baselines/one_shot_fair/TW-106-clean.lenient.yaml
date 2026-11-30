@@ -1,0 +1,59 @@
+ticket: TW-106
+tests:
+- name: Test Admin Creating Valid Product
+  criterion: AC1
+  category: happy_path
+  steps:
+  - as: admin
+    method: POST
+    path: /auth/login
+    json:
+      username: admin
+      password: password
+    expect:
+      status: 200
+      json:
+        token: some_token
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: Espresso Machine
+      price: 150.0
+      stock: 10
+    expect:
+      status: 201
+      json:
+        name: Espresso Machine
+        price: 150.0
+        stock: 10
+- name: Test Customer Creating Product
+  criterion: AC2
+  category: negative
+  steps:
+  - as: alice
+    method: POST
+    path: /products
+    json:
+      name: Espresso Machine
+      price: 150.0
+      stock: 10
+    expect:
+      status: 403
+      json:
+        detail: Must be an admin to perform this action
+- name: Test Anonymous Creating Product
+  criterion: AC3
+  category: negative
+  steps:
+  - as: anonymous
+    method: POST
+    path: /products
+    json:
+      name: Espresso Machine
+      price: 150.0
+      stock: 10
+    expect:
+      status: 401
+      json:
+        detail: Authentication credentials were not provided.

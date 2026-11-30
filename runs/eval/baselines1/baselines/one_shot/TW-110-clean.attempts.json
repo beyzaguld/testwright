@@ -1,0 +1,8 @@
+[
+  {
+    "call": 1,
+    "raw": "{\"ticket\": 110, \"tests\": [ { \"name\": \"Test AC1: Wrong password returns 401\", \"category\": \"auth\", \"steps\": [ { \"as\": \"alice\", \"method\": \"POST\", \"path\": \"/auth/login\", \"json\": {\"username\": \"alice\", \"password\": \"wrongpassword\"} } ] }, { \"name\": \"Test AC2: Right password returns 200\", \"category\": \"auth\", \"steps\": [ { \"as\": \"alice\", \"method\": \"POST\", \"path\": \"/auth/login\", \"json\": {\"username\": \"alice\", \"password\": \"password123\"} } ] } ]}",
+    "extracted": true,
+    "suite_yaml": "ticket: TW-110\ntests:\n- name: 'Test AC1: Wrong password returns 401'\n  category: auth\n  steps:\n  - as: alice\n    method: POST\n    path: /auth/login\n    json:\n      username: alice\n      password: wrongpassword\n- name: 'Test AC2: Right password returns 200'\n  category: auth\n  steps:\n  - as: alice\n    method: POST\n    path: /auth/login\n    json:\n      username: alice\n      password: password123\n"
+  }
+]

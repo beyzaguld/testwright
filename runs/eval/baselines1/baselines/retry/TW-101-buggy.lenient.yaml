@@ -1,0 +1,86 @@
+ticket: TW-101
+tests:
+- name: Test AC1 - Valid Discount Code
+  criterion: AC1
+  category: happy_path
+  steps:
+  - as: alice
+    method: POST
+    path: /auth/login
+    json:
+      username: alice
+      password: password
+    save:
+      token: token
+  - as: alice
+    method: POST
+    path: /products
+    json:
+      name: Coffee beans
+      price: 12.5
+      stock: 100
+  - as: alice
+    method: POST
+    path: /products
+    json:
+      name: French press
+      price: 30.0
+      stock: 100
+  - as: alice
+    method: POST
+    path: /products
+    json:
+      name: Grinder
+      price: 80.0
+      stock: 100
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 2
+  - as: alice
+    method: POST
+    path: /orders
+    json:
+      discount_code: WELCOME10
+    save:
+      oid: oid1
+  - as: alice
+    method: GET
+    path: /orders/oid1
+    expect:
+      status: 200
+      json:
+        total:
+          coffee_beans: 2
+          total: 25.0
+        discount:
+          code: WELCOME10
+          percentage: 10.0
+- name: Test AC2 - Expired Discount Code
+  criterion: AC2
+  category: negative
+  steps:
+  - as: bob
+    method: POST
+    path: /orders
+    json:
+      discount_code: OLD20
+    expect:
+      status: 400
+      json:
+        detail: Discount code OLD20 is expired.
+- name: Test AC3 - Unknown Discount Code
+  criterion: AC3
+  category: negative
+  steps:
+  - as: bob
+    method: POST
+    path: /orders
+    json:
+      discount_code: UNKNOWN_CODE
+    expect:
+      status: 400
+      json:
+        detail: Discount code UNKNOWN_CODE not found.

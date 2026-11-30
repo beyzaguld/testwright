@@ -1,0 +1,86 @@
+ticket: TW-102
+tests:
+- name: Adding a product with quantity 10 succeeds with 201
+  criterion: AC1
+  category: happy_path
+  steps:
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: Extra Large Coffee Beans
+      price: 125.0
+      stock: 100
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: Extra Large French Press
+      price: 300.0
+      stock: 100
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: Extra Large Grinder
+      price: 800.0
+      stock: 100
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 10
+  - as: alice
+    method: GET
+    path: /cart
+  - as: alice
+    method: GET
+    path: /orders
+    save:
+      oid: order_id
+  - as: alice
+    method: DELETE
+    path: /orders/{order_id}/cancel
+- name: Adding a product with quantity 11 is rejected with 422
+  criterion: AC2
+  category: negative
+  steps:
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 11
+  - as: alice
+    method: GET
+    path: /cart
+  - as: alice
+    method: GET
+    path: /orders
+    save:
+      oid: order_id
+  - as: alice
+    method: DELETE
+    path: /orders/{order_id}/cancel
+- name: Adding a product with quantity 0 is rejected with 422
+  criterion: AC3
+  category: negative
+  steps:
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 0
+  - as: alice
+    method: GET
+    path: /cart
+  - as: alice
+    method: GET
+    path: /orders
+    save:
+      oid: order_id
+  - as: alice
+    method: DELETE
+    path: /orders/{order_id}/cancel

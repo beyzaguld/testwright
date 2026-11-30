@@ -1,0 +1,196 @@
+ticket: TW-108
+tests:
+- name: AC1
+  criterion: '1'
+  category: happy_path
+  steps:
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: Coffee beans
+      price: 12.5
+      stock: 100
+    expect:
+      status: 201
+      json:
+        id: 1
+        name: Coffee beans
+        price: 12.5
+        stock: 100
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: French press
+      price: 30.0
+      stock: 100
+    expect:
+      status: 201
+      json:
+        id: 2
+        name: French press
+        price: 30.0
+        stock: 100
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: Grinder
+      price: 80.0
+      stock: 100
+    expect:
+      status: 201
+      json:
+        id: 3
+        name: Grinder
+        price: 80.0
+        stock: 100
+- name: AC2
+  criterion: '2'
+  category: happy_path
+  steps:
+  - as: admin
+    method: GET
+    path: /products
+    expect:
+      status: 200
+      json:
+        items:
+        - id: 1
+          name: Coffee beans
+          price: 12.5
+          stock: 100
+        - id: 2
+          name: French press
+          price: 30.0
+          stock: 100
+        - id: 3
+          name: Grinder
+          price: 80.0
+          stock: 100
+  - as: admin
+    method: GET
+    path: /products
+    query:
+      max_price: 100
+    expect:
+      status: 200
+      json:
+        items:
+        - id: 1
+          name: Coffee beans
+          price: 12.5
+          stock: 100
+        - id: 2
+          name: French press
+          price: 30.0
+          stock: 100
+- name: AC3
+  criterion: '3'
+  category: auth
+  steps:
+  - as: alice
+    method: GET
+    path: /products
+    expect:
+      status: 200
+      json:
+        items:
+        - id: 1
+          name: Coffee beans
+          price: 12.5
+          stock: 100
+        - id: 2
+          name: French press
+          price: 30.0
+          stock: 100
+        - id: 3
+          name: Grinder
+          price: 80.0
+          stock: 100
+  - as: bob
+    method: GET
+    path: /products
+    expect:
+      status: 200
+      json:
+        items:
+        - id: 1
+          name: Coffee beans
+          price: 12.5
+          stock: 100
+        - id: 2
+          name: French press
+          price: 30.0
+          stock: 100
+        - id: 3
+          name: Grinder
+          price: 80.0
+          stock: 100
+- name: AC4
+  criterion: '4'
+  category: boundary
+  steps:
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: French press
+      price: 30.0
+      stock: 100
+    expect:
+      status: 403
+      json:
+        detail: Caller is not an admin
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: Grinder
+      price: 80.0
+      stock: 100
+    expect:
+      status: 403
+      json:
+        detail: Caller is not an admin
+- name: AC5
+  criterion: '5'
+  category: regression
+  steps:
+  - as: admin
+    method: GET
+    path: /products
+    expect:
+      status: 200
+      json:
+        items:
+        - id: 1
+          name: Coffee beans
+          price: 12.5
+          stock: 100
+        - id: 2
+          name: French press
+          price: 30.0
+          stock: 100
+        - id: 3
+          name: Grinder
+          price: 80.0
+          stock: 100
+  - as: admin
+    method: GET
+    path: /products
+    query:
+      max_price: 100
+    expect:
+      status: 200
+      json:
+        items:
+        - id: 1
+          name: Coffee beans
+          price: 12.5
+          stock: 100
+        - id: 2
+          name: French press
+          price: 30.0
+          stock: 100

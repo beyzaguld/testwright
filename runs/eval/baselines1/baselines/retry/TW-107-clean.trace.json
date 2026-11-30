@@ -1,0 +1,25 @@
+{
+  "ticket": "TW-107-retry-clean",
+  "metrics": {
+    "llm_calls": 1,
+    "tool_calls": 0,
+    "redundant_tool_calls": 0,
+    "tokens": 1346,
+    "latency_s": 11.1,
+    "breaker_trips": 0,
+    "failed_llm_parses": 0
+  },
+  "breaker_trips": [],
+  "events": [
+    {
+      "node": "baseline",
+      "kind": "llm",
+      "name": "retry",
+      "ok": true,
+      "tokens_in": 1252,
+      "tokens_out": 94,
+      "latency_s": 11.11,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    }
+  ]
+}

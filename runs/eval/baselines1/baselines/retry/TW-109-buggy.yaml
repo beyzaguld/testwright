@@ -1,0 +1,204 @@
+ticket: TW-109
+tests:
+- name: Test GET /products with max_price 30 returns the French press
+  criterion: AC1
+  category: happy_path
+  steps:
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: French press
+      price: 30.0
+      stock: 10
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: Grinder
+      price: 80.0
+      stock: 10
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: Coffee beans
+      price: 12.5
+      stock: 10
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: Old press
+      price: 20.0
+      stock: 10
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: New press
+      price: 40.0
+      stock: 10
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: Old grinder
+      price: 70.0
+      stock: 10
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: New grinder
+      price: 90.0
+      stock: 10
+  - as: admin
+    method: POST
+    path: /discount_codes
+    json:
+      code: WELCOME10
+      percentage: 10
+      active_until: '2023-12-31T23:59:59Z'
+  - as: admin
+    method: POST
+    path: /discount_codes
+    json:
+      code: OLD20
+      percentage: 20
+      active_until: '2023-09-30T23:59:59Z'
+  - as: admin
+    method: POST
+    path: /orders
+    json:
+      discount_code: WELCOME10
+      items:
+      - product_id: 1
+        quantity: 2
+      - product_id: 2
+        quantity: 1
+  - as: admin
+    method: POST
+    path: /orders
+    json:
+      discount_code: OLD20
+      items:
+      - product_id: 3
+        quantity: 1
+  - as: admin
+    method: GET
+    path: /products
+    query:
+      max_price: 30
+    expect:
+      status: 200
+      json:
+        items:
+        - id: 2
+          name: French press
+          price: 30.0
+          stock: 10
+      detail_contains: French press
+- name: Test GET /products with max_price 30 does not return the Grinder
+  criterion: AC2
+  category: happy_path
+  steps:
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: French press
+      price: 30.0
+      stock: 10
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: Grinder
+      price: 80.0
+      stock: 10
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: Coffee beans
+      price: 12.5
+      stock: 10
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: Old press
+      price: 20.0
+      stock: 10
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: New press
+      price: 40.0
+      stock: 10
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: Old grinder
+      price: 70.0
+      stock: 10
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: New grinder
+      price: 90.0
+      stock: 10
+  - as: admin
+    method: POST
+    path: /discount_codes
+    json:
+      code: WELCOME10
+      percentage: 10
+      active_until: '2023-12-31T23:59:59Z'
+  - as: admin
+    method: POST
+    path: /discount_codes
+    json:
+      code: OLD20
+      percentage: 20
+      active_until: '2023-09-30T23:59:59Z'
+  - as: admin
+    method: POST
+    path: /orders
+    json:
+      discount_code: WELCOME10
+      items:
+      - product_id: 1
+        quantity: 2
+      - product_id: 2
+        quantity: 1
+  - as: admin
+    method: POST
+    path: /orders
+    json:
+      discount_code: OLD20
+      items:
+      - product_id: 3
+        quantity: 1
+  - as: admin
+    method: GET
+    path: /products
+    query:
+      max_price: 30
+    expect:
+      status: 200
+      json:
+        items:
+        - id: 2
+          name: French press
+          price: 30.0
+          stock: 10
+      detail_contains: French press
+      items_not_contain:
+        id: 3
+        name: Grinder
+        price: 80.0

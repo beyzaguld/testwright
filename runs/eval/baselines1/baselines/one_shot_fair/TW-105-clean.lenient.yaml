@@ -1,0 +1,13 @@
+ticket: TW-105
+tests:
+- name: test_empty_cart_400
+  criterion: '1'
+  category: negative
+  steps:
+  - as: alice
+    method: POST
+    path: /orders
+    expect:
+      status: 400
+      json: {}
+      detail_contains: cart is empty

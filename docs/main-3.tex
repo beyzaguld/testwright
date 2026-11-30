@@ -1,0 +1,296 @@
+% Testwright: Progress Report
+% Compiles with pdfLaTeX (Overleaf default). XeLaTeX and LuaLaTeX also work.
+\documentclass[11pt,letterpaper]{article}
+
+% ---------- Encoding and fonts ----------
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage{microtype}
+
+% ---------- Layout (matches the Word file: Letter, 1in top/bottom, 1.25in sides) ----------
+\usepackage[letterpaper,top=1in,bottom=1in,left=1.25in,right=1.25in]{geometry}
+\usepackage{parskip}
+
+% ---------- Tables and lists ----------
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+\renewcommand{\arraystretch}{1.25}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\setlength{\emergencystretch}{3em}
+
+% ---------- Headings ----------
+\usepackage{titlesec}
+\titleformat{\section}{\Large\bfseries}{}{0pt}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+
+% ---------- Links ----------
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Helpers ----------
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\sep}{\,\textperiodcentered\,}
+
+\begin{document}
+
+{\LARGE\bfseries Testwright: Progress Report\par}
+\vspace{4pt}
+{\small CS 48012 / 58012 Agentic AI Systems \sep{} Group 5 \sep{} Abdullah Heval Çelik, Beyzagül Demir, Ayşe Nil Özdemir \sep{} 1 December 2026\par}
+
+% =====================================================================
+\section{1. Problem}
+
+When a backend team ships an API change, a QA engineer turns the ticket's acceptance criteria into executable API regression tests, runs them, and decides for each failure whether the test or the product is wrong. One of us does this at work with a one-shot n8n flow. A button sends the ticket and a prompt to an LLM and stores the file it returns. That flow has four gaps:
+
+\begin{itemize}
+  \item nobody checks the file before a person runs it;
+  \item every kind of change gets the same prompt;
+  \item a failing test is never classified;
+  \item reviewer corrections are lost, so the next file repeats the same mistakes.
+\end{itemize}
+
+\textbf{Task definition.}
+
+\begin{itemize}
+  \item \textbf{Input:} a change ticket (title, description, acceptance criteria), plus:
+  \begin{itemize}
+    \item the OpenAPI spec,
+    \item the existing test suite,
+    \item a sandboxed build of the API.
+  \end{itemize}
+  \item \textbf{Output:}
+  \begin{itemize}
+    \item a test file that parses, follows the team rules, covers every criterion and runs in the sandbox,
+    \item a verdict (\code{test\_bug} or \code{product\_bug}) for every failure,
+    \item a pull request and bug tickets that wait for human approval.
+  \end{itemize}
+\end{itemize}
+
+To make this measurable we built ShopAPI, a FastAPI service with an OpenAPI contract and 11 planted bugs that can be switched on per build. We also wrote 12 labelled change tickets and a small existing test suite.
+
+% =====================================================================
+\section{2. Response to the proposal feedback}
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.28\linewidth}L@{}}
+\toprule
+\textbf{Feedback} & \textbf{Change} \\
+\midrule
+Problem not defined & Section 1: concrete inputs, outputs and a benchmark with planted bugs. \\
+``Router'' was model selection & The router now classifies the \textbf{kind of change} (new feature, bug fix, change to existing behaviour, access control, no test needed, human review). Each route has its own subgraph with different tools, prompts and success checks (Table~1). Model size is only a per-route setting. \\
+Planner mechanism unclear & The planner is a bounded ReAct loop with native function calling. It sees tool declarations (\code{search\_spec}, \code{get\_endpoint}, \code{search\_tests}, \code{recall\_lessons}) and a \code{submit\_plan} tool whose JSON schema is the plan format. Deterministic code then checks the plan: every criterion covered, every endpoint in the spec. A rejected plan goes back to the model with the reasons (max 2 rounds). If both rounds fail, a deterministic fallback plan is used. \\
+Block 05 unclear & One worker per planned case (LangGraph \code{Send}, orchestrator--workers). It calls \code{get\_endpoint} to get the schema, a valid example body built from the schema, and invalid bodies from mutation operators. It then writes one test using its category's strategy. Before a test is accepted, it must pass the linter and an alignment check: the last step calls the planned endpoint with the planned status, and the test uses the criterion's literal values. \\
+\bottomrule
+\end{tabularx}
+
+\bigskip
+\noindent\begin{minipage}{\linewidth}
+\textbf{Table 1: routes.}
+
+\begin{tabularx}{\linewidth}{@{}p{0.22\linewidth}LL@{}}
+\toprule
+\textbf{Route} & \textbf{Subgraph} & \textbf{Success check} \\
+\midrule
+\code{new\_feature} & ReAct planner $\rightarrow$ workers & suite passes and covers every criterion \\
+\code{bug\_fix} & planner writes a regression case & \textbf{differential:} fails on the old build, passes on the fixed build \\
+\code{change\_existing} & planner retrieves affected tests, workers update them & changed existing assertions need human approval (linter L009) \\
+\code{access\_control} & LLM extracts rules, code builds the role $\times$ endpoint matrix & every rule has a test \\
+\code{no\_test\_needed} & close with a note & none \\
+\code{human\_review} & escalation queue (also the default fallback) & none \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+
+% =====================================================================
+\section{3. What is implemented}
+
+\textbf{Graph (LangGraph).}
+
+\begin{enumerate}
+  \item Gate, then router, then the route's subgraph.
+  \item Assemble the suite, then the zero-token linter, then the sandbox run, then the grounded critic.
+  \item The critic sends the run to one of three places:
+  \begin{itemize}
+    \item Tier~1 fix loop (max 3 iterations),
+    \item Tier~2 Reflexion (max 3 trials),
+    \item outcome.
+  \end{itemize}
+  \item The state is typed. Worker results are merged with a reducer that supports a reset between trials.
+  \item Circuit breakers stop the run on iteration limits, trial limits and a token budget.
+\end{enumerate}
+
+\textbf{Reflection (Lecture 3).} The critic always sees evidence the generator did not have: the runner output and the ticket text.
+
+\begin{itemize}
+  \item \textbf{Setup step fails:} a rule marks it \code{test\_bug}, with no LLM call.
+  \item \textbf{Unstated assertion fails:} an assertion the criterion does not state fails, so the verdict is \code{test\_bug}.
+  \item \textbf{Stated value comes back different:} this is product-bug evidence. It becomes \code{product\_bug} only if the LLM critic agrees, or if one repair attempt leaves the result unchanged.
+  \item \textbf{Bug-fix route:} a differential check: the test must fail on the build that still has the bug.
+  \item \textbf{Assertion guard:} a fix may never change an expected status the ticket states. This protects against ``editing the test until it passes''.
+  \item \textbf{Tier 2 Reflexion:} when Tier~1 cannot fix a test, a self-reflection call writes one lesson to episodic memory. The suite is reset, the model tier goes up one level, and the planner starts a new trial.
+\end{itemize}
+
+\textbf{Tools and MCP (Lecture 4).}
+
+\begin{itemize}
+  \item Every tool has a JSON schema and a blast-radius tier.
+  \item Phantom tools and missing arguments are rejected before execution.
+  \item \code{mcp\_server.py} (\code{MCPServer}, the FastMCP successor in \code{mcp} 2.x) exposes the three primitives:
+  \begin{itemize}
+    \item tools,
+    \item resources (the spec, existing tests, lessons),
+    \item prompts.
+  \end{itemize}
+  \item \code{mcp\_client.py} runs the same agent with all tool calls over stdio (\code{-{}-tools mcp}).
+  \item Generated tests are data in a YAML DSL. A deterministic runner interprets them in an in-process sandbox with fresh seed data, so agent output is never executed as code.
+  \item Tier~2 actions wait in an approval queue: opening a pull request, filing a bug, and changing an existing assertion.
+\end{itemize}
+
+\textbf{Memory (Lecture 5).}
+
+\begin{tabularx}{\linewidth}{@{}p{0.22\linewidth}L@{}}
+\toprule
+\textbf{Memory} & \textbf{Implementation} \\
+\midrule
+Working & the typed graph state and a scratchpad (objective, facts, todos) \\
+Semantic & BM25 search over the spec and existing tests \\
+Episodic & JSONL lessons ranked by relevance + recency (exponential decay) + importance, with deduplication and capacity eviction \\
+Procedural & prompts and linter rules in code \\
+\bottomrule
+\end{tabularx}
+
+Tool results are truncated before they re-enter the context (observation masking).
+
+\textbf{Evaluation (Lecture 6).} See Section~4. The harness also covers the course checklist: a RAG-triad judge, trajectory metrics with circuit breakers, deterministic sandbox assertions, and HITL for high-blast-radius tools.
+
+\textbf{LLM.} The model is Qwen2.5-3B-Instruct (4-bit), running locally through mlx-lm, so no data leaves the machine. An OpenAI-compatible backend (Ollama or vLLM) is a drop-in replacement and also sends native tool calls.
+
+% =====================================================================
+\section{4. Evaluation}
+
+\textbf{Setup.}
+
+\begin{itemize}
+  \item 12 labelled tickets: 4 new feature, 1 bug fix, 3 changes to existing behaviour, 2 access control, 1 no test needed, 1 vague (``make checkout faster'', must go to a human).
+  \item Every ticket runs on the \textbf{clean} build. The 8 testable tickets with a planted bug in scope also run on a \textbf{buggy} build, where the agent must report the bug and must not edit the test until it passes.
+  \item \textbf{Compared approaches:}
+  \begin{itemize}
+    \item \textbf{One-shot baseline} (\code{one\_shot}): the unchanged n8n-style flow. The model receives the ticket, OpenAPI spec and DSL reference once, returns one suite, and receives no linter, sandbox or repair feedback.
+    \item \textbf{Fair one-shot baseline} (\code{one\_shot\_fair}): the same single-call input and compute budget, except the prompt explicitly states that \code{criterion} must contain a criterion ID and that unknown keys are forbidden.
+    \item \textbf{Retry baseline} (\code{retry}): a compute-matched generate--lint--sandbox--feedback loop. It starts with the fair prompt and feeds linter or sandbox failures back to the model. It stops at a clean, passing suite or at 6 calls and 7,400 tokens, matching the approximate \code{full5} Testwright token budget.
+    \item \textbf{Strict scoring}: the raw suite must satisfy the DSL schema and the same linter used by Testwright. A formatting or schema error rejects the suite.
+    \item \textbf{Lenient scoring}: unknown keys are dropped, criterion text is mapped to the corresponding criterion ID where possible, and invalid tests are removed one at a time. The repaired suite is then evaluated on clean and buggy builds. This measures substantive test content independently of format mistakes.
+  \end{itemize}
+  \item \textbf{Model:} Qwen2.5-3B-Instruct (4-bit), local, temperature 0. The original full runs take about one hour on an 8\,GB M1.
+  \item \code{python -m evals.run\_eval} writes every suite, trace and metric to \code{runs/eval/<run>/}.
+\end{itemize}
+
+\noindent\begin{minipage}{\linewidth}
+\textbf{Table 2: comparison of stronger baselines and final Testwright run.}
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.29\linewidth}CCCC@{}}
+\toprule
+\textbf{Approach} & \textbf{Suites parsed} & \textbf{Criteria coverage} & \textbf{Mutation score} & \textbf{Avg calls / tokens} \\
+\midrule
+\code{one\_shot} (strict) & 4/10 & 0\% & 1/11 (9\%) & 1.0 / 1,820 \\
+\code{one\_shot} (lenient) & 9/10 & 30\% & 2/11 (18\%) & 1.0 / 1,820 \\
+\code{one\_shot\_fair} (strict) & 7/10 & 70\% & 2/11 (18\%) & 1.0 / 2,078 \\
+\code{one\_shot\_fair} (lenient) & 9/10 & 80\% & 3/11 (27\%) & 1.0 / 2,078 \\
+\code{retry} (strict) & 9/10 & 90\% & 3/11 (27\%) & 3.1 / 7,732 \\
+\code{retry} (lenient) & 9/10 & 90\% & 3/11 (27\%) & 3.1 / 7,732 \\
+Testwright (\code{full5}) & 10/10 & 100\% & 11/11 (100\%) & 5.9 / 7,404 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+
+\smallskip
+\noindent\textbf{Reading Table~2.} ``Suites parsed'' counts testable clean-build suites that survived strict or repaired parsing. Criteria coverage is the mean fraction of acceptance criteria referenced by valid tests. Mutation score is the fraction of planted bugs whose matching clean suite fails on the buggy build; here 11 bugs are possible across the testable tickets. Calls and tokens are averaged over the 10 testable clean tickets. The two one-shot methods use one call by construction; retry uses feedback calls only when needed. Testwright (\code{full5}) is the final graph-based agent, not a baseline, and is included with its unchanged agent metrics.
+
+\noindent Strict and lenient results answer different questions. Strict results ask whether the model produced a deployable suite directly. Lenient results isolate how much useful test content remains after deterministic format repair; they should not be read as a test of model output that was never repaired in the baseline loop.
+
+\noindent The previous Table~2 reported only the original one-shot baseline beside Testwright. It showed 4/10 suites parsed, 0\% criteria coverage and 1/11 mutants killed. The strict \code{one\_shot} row here reproduces those earlier numbers. The fair and retry rows show that explicit format instructions and error feedback improve parsing and coverage, while the buggy-build results test whether the generated suite distinguishes product failures from test failures. On buggy builds, retry caught 1 bug with its final suites, hid 0 bugs by editing a test, and never caught 7 bugs. Testwright reported bugs in 8/8 buggy runs and hid 0 bugs.
+
+\bigskip
+\textbf{How we got there.} We ran the full benchmark six times. After each run we read the traces and fixed the main cause of failure.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.17\linewidth}CCCCC@{}}
+\toprule
+\textbf{Run} & \textbf{Tests ready (clean)} & \textbf{False bug reports} & \textbf{Mutation score} & \textbf{Buggy: bug reported \sep{} hidden} & \textbf{LLM calls / ticket} \\
+\midrule
+\code{dev1} (clean only) & 8 & 2 & 7/11 & --- & 8.2 \\
+\code{full1} & 8 & 0 & 8/11 & 5/8 \sep{} 1 & 8.5 \\
+\code{full2} & 7 & 1 & 9/11 & 6/8 \sep{} 0 & 9.9 \\
+\code{full3} & 10 & 0 & 11/11 & 8/8 \sep{} 0 & 6.5 \\
+\code{full4} & 10 & 0 & 11/11 & 8/8 \sep{} 0 & 5.9 \\
+\code{full5} (final code) & 10 & 0 & 11/11 & 8/8 \sep{} 0 & 5.9 \\
+\bottomrule
+\end{tabularx}
+}
+
+Failures we saw, and what fixed each one:
+
+\begin{itemize}
+  \item \textbf{Test without a query parameter.} On TW-109 the model called \code{GET /products} without \code{max\_price}. The alignment check now requires the query parameters the criterion names, and a deterministic repair adds them.
+  \item \textbf{Wrong endpoint.} On TW-104 AC2 (``Cancelling a newly placed order'') the planner chose \code{POST /orders}. The plan validator now trusts the endpoint the criterion names or describes.
+  \item \textbf{Vacuous scenario test.} On TW-111 a test placed and cancelled an order but asserted nothing about the list. Scenario criteria now state an outcome on ``that order'' (\code{items\_not\_contain \{id: \$\{oid\}\}}).
+  \item \textbf{Bug hidden by vacuous tests (\code{full1}, TW-109).} The suite passed on the buggy build because its tests asserted nothing the criterion states. The stated-outcome check now rejects such tests.
+  \item \textbf{Repair loop that does not converge.} When the LLM fixer repeats the same failure, the stuck tests are replaced once by a skeleton built from the fixture and step libraries, and the runner and critic judge the skeleton again.
+  \item \textbf{Two rules undoing each other (between \code{full3} and \code{full4}).} On the TW-101 buggy build, the alignment rule added the stated message check and the no-detail rule removed it again, until the circuit breaker stopped the run (38 calls). A missing message under an already wrong status is now product-bug evidence, not a test bug. \code{full4} shows no such loop.
+  \item \textbf{First TW-101 run:} 60 LLM calls and an escalation. Now: 8 calls, tests ready.
+\end{itemize}
+
+\textbf{Threats to validity (honest reading of Table 2).}
+
+\begin{itemize}
+  \item \textbf{Same tickets for tuning and testing.} We fixed failures on the same 12 tickets we report on, so the final numbers overestimate how the agent would do on unseen tickets. This is the main reason we plan an external benchmark (Section~5).
+  \item \textbf{Deterministic code does much of the work.} Skeleton fallbacks were used 14 times and the fallback plan twice in 20 runs (\code{full4}). The 3B model alone does not produce these numbers. The agent's value is in the graph, the evidence rules and the fixture library around the model.
+  \item \textbf{Weak judge.} The RAG-triad judge is the same 3B model and gives almost the same score to everything (2--3). We report it but do not trust it yet. It needs calibration against human labels or a stronger judge model.
+  \item \textbf{Baseline interpretation.} The strict one-shot result reproduces the original 4/10 parsing, 0\% coverage and 1/11 mutation result. Fair prompting improves strict parsing to 7/10 and coverage to 70\%; retry raises strict parsing to 9/10 and coverage to 90\%, but mutation detection remains 3/11. Thus retry mainly improves suite validity and coverage, not buggy-build discrimination. Lenient retry is 9/10 parsed with 90\% coverage and 3/11 mutants, but the repair step changes only formatting and the final suite still does not reach Testwright's 11/11 result.
+  \item \textbf{Error responses.} In \code{full3} one TW-101 test asserted \code{items\_contain} on an error response, so it also failed on the clean build. A rule now requires \code{detail\_contains} for error responses. In \code{full4} every final suite, including the buggy-build suites, passes on the clean build.
+  \item \textbf{Consistency (pass@$k$ vs pass$^{k}$).} We ran TW-101, TW-104 and TW-111 three times each at temperature 0.7. pass@3 was 3/3 and pass$^{3}$ was 2/3; 7 of 9 single runs succeeded. TW-104 and TW-111 succeeded every time, while TW-101 failed twice. In one run the critic accepted an invented message (``Unknown code'') as evidence because those words appear unquoted in the criterion, which led to a false bug report. In the other, a test expected 200 where the criterion states no status and the API returns 201, and the repair loop could not fix it. Both rules are now stricter: only quoted messages count as evidence, and an unstated success code may be corrected within the 2xx class. These fixes came after \code{full4}. With them, TW-101 and TW-109 succeeded in 3/3 runs each at temperature 0.7, and \code{full5} (temperature 0, final code) reproduced the \code{full4} numbers. Nine runs per ticket is still a small sample, so pass$^{k}$ on more tickets with larger $k$ remains on our list.
+\end{itemize}
+
+% =====================================================================
+\section{5. What we learned and what is next}
+
+\textbf{What we learned.}
+
+\begin{itemize}
+  \item A local 3B model makes many small mistakes:
+  \begin{itemize}
+    \item it copies prompt examples,
+    \item it forgets setup steps such as filling the cart,
+    \item it invents error messages and then calls the API buggy,
+    \item it writes tests that pass without testing anything.
+  \end{itemize}
+  \item A bigger prompt did not fix these. Deterministic code around the model did: the linter, alignment and stated-outcome checks, evidence rules in the critic, the fixture and step libraries, loop detection, and the tool cache.
+  \item \textbf{``Evidence beats opinion.''} The critic decides from the runner output and the ticket text first, and asks the LLM only when that evidence is ambiguous. This removed every false bug report in our benchmark.
+  \item Routing by \textbf{kind of change} (the feedback point) pays off. The bug-fix route can apply a differential check, access control can use a code-built matrix, and the no-test and vague tickets end with almost no LLM calls.
+  \item Tracing every LLM call, tool call and gate was what made debugging possible. Every fix above started from a trace.
+\end{itemize}
+
+\textbf{Next steps (until the final presentation).}
+
+\begin{enumerate}
+  \item \textbf{External evaluation:} port the harness to REST APIs from the EvoMaster Benchmark (EMB) and write new tickets we have not tuned on. Keep SWT-bench's fail-to-pass criterion for the bug-fix route.
+  \item \textbf{Consistency:} run pass@$k$ / pass$^{k}$ at $k = 3$--$5$.
+  \item \textbf{Larger model per route} through Ollama or vLLM (the backend is already OpenAI-compatible). Compare quality, calls and cost, and calibrate the RAG judge against our own labels.
+  \item \textbf{ReAct inside workers} (Lecture 7), so workers can inspect the endpoint or a previous run before writing.
+  \item \textbf{Integration:} export suites to the team's real test language, and connect the approval queue to GitHub pull requests and Jira.
+\end{enumerate}
+
+% =====================================================================
+\section{6. Contributions}
+
+To be filled in by the team for peer grading.
+
+\end{document}

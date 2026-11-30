@@ -1,0 +1,45 @@
+{
+  "ticket": "TW-102-retry-buggy",
+  "metrics": {
+    "llm_calls": 3,
+    "tool_calls": 0,
+    "redundant_tool_calls": 0,
+    "tokens": 8798,
+    "latency_s": 143.6,
+    "breaker_trips": 0,
+    "failed_llm_parses": 0
+  },
+  "breaker_trips": [],
+  "events": [
+    {
+      "node": "baseline",
+      "kind": "llm",
+      "name": "retry",
+      "ok": true,
+      "tokens_in": 1258,
+      "tokens_out": 727,
+      "latency_s": 31.62,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "baseline",
+      "kind": "llm",
+      "name": "retry",
+      "ok": true,
+      "tokens_in": 2053,
+      "tokens_out": 1207,
+      "latency_s": 54.58,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "baseline",
+      "kind": "llm",
+      "name": "retry",
+      "ok": true,
+      "tokens_in": 2343,
+      "tokens_out": 1210,
+      "latency_s": 57.29,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    }
+  ]
+}

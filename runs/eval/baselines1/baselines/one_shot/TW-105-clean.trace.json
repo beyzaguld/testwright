@@ -1,0 +1,25 @@
+{
+  "ticket": "TW-105-one_shot-clean",
+  "metrics": {
+    "llm_calls": 1,
+    "tool_calls": 0,
+    "redundant_tool_calls": 0,
+    "tokens": 1292,
+    "latency_s": 7.5,
+    "breaker_trips": 0,
+    "failed_llm_parses": 0
+  },
+  "breaker_trips": [],
+  "events": [
+    {
+      "node": "baseline",
+      "kind": "llm",
+      "name": "one_shot",
+      "ok": true,
+      "tokens_in": 1192,
+      "tokens_out": 100,
+      "latency_s": 7.46,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    }
+  ]
+}

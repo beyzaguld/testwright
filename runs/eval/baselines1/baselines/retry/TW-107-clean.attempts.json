@@ -1,0 +1,10 @@
+[
+  {
+    "call": 1,
+    "raw": "{\"ticket\": 107, \"tests\": [{\"name\": \"Test GET /products/999 returns 404\", \"criterion\": \"AC1\", \"category\": \"negative\", \"steps\": [{\"as\": \"admin\", \"method\": \"GET\", \"path\": \"/products/999\", \"expect\": {\"status\": 404, \"json\": {}, \"detail_contains\": \"Product not found\"}}]}]}",
+    "extracted": true,
+    "ok": true,
+    "suite_yaml": "ticket: TW-107\ntests:\n- name: Test GET /products/999 returns 404\n  criterion: AC1\n  category: negative\n  steps:\n  - as: admin\n    method: GET\n    path: /products/999\n    expect:\n      status: 404\n      json: {}\n      detail_contains: Product not found\n",
+    "feedback": "ok"
+  }
+]

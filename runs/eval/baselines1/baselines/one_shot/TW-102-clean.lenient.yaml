@@ -1,0 +1,39 @@
+ticket: TW-102
+tests:
+- name: Adding a product with quantity 10 succeeds with 201
+  category: happy_path
+  steps:
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: Premium Coffee Beans
+      price: 15.0
+      stock: 100
+  - as: admin
+    method: GET
+    path: /products
+    save: {}
+  criterion: unmapped
+- name: Adding a product with quantity 11 is rejected with 422
+  category: negative
+  steps:
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: Premium Coffee Beans
+      price: 15.0
+      stock: 110
+  criterion: unmapped
+- name: Adding a product with quantity 0 is rejected with 422
+  category: negative
+  steps:
+  - as: admin
+    method: POST
+    path: /products
+    json:
+      name: Premium Coffee Beans
+      price: 15.0
+      stock: 0
+  criterion: unmapped

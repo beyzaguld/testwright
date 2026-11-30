@@ -1,0 +1,72 @@
+ticket: TW-112
+tests:
+- name: Test faster checkout process
+  criterion: '1'
+  category: happy_path
+  steps:
+  - as: alice
+    method: POST
+    path: /auth/login
+    json:
+      username: alice
+      password: password
+    expect:
+      status: 200
+      json:
+        token: string
+      detail_contains: success
+  - as: alice
+    method: POST
+    path: /products
+    json:
+      name: Coffee beans
+      price: 12.5
+      stock: 100
+    expect:
+      status: 201
+      json:
+        id: 1
+        name: Coffee beans
+        price: 12.5
+        stock: 100
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 2
+    expect:
+      status: 201
+      json:
+        id: 1
+        product_id: 1
+        quantity: 2
+  - as: alice
+    method: POST
+    path: /orders
+    json:
+      discount_code: WELCOME10
+    expect:
+      status: 201
+      json:
+        id: 1
+        status: active
+        discount_code: WELCOME10
+  - as: alice
+    method: GET
+    path: /orders
+    expect:
+      status: 200
+      json:
+        items:
+        - id: 1
+          status: active
+          discount_code: WELCOME10
+  - as: alice
+    method: GET
+    path: /orders/{order_id}/cancel
+    expect:
+      status: 200
+      json:
+        id: 1
+        status: cancelled

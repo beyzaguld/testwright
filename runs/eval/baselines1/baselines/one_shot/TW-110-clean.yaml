@@ -1,0 +1,20 @@
+ticket: TW-110
+tests:
+- name: 'Test AC1: Wrong password returns 401'
+  category: auth
+  steps:
+  - as: alice
+    method: POST
+    path: /auth/login
+    json:
+      username: alice
+      password: wrongpassword
+- name: 'Test AC2: Right password returns 200'
+  category: auth
+  steps:
+  - as: alice
+    method: POST
+    path: /auth/login
+    json:
+      username: alice
+      password: password123

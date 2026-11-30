@@ -1,0 +1,144 @@
+ticket: TW-103
+tests:
+- name: TW-103-AC1
+  criterion: AC1
+  category: happy_path
+  steps:
+  - as: bob
+    method: POST
+    path: /auth/login
+    json:
+      username: bob
+      password: password
+    expect:
+      status: 200
+      json:
+        token: '...'
+      save:
+        token: token
+  - as: bob
+    method: GET
+    path: /products
+    query:
+      max_price: 50
+    expect:
+      status: 200
+      json:
+        items:
+        - id: 1
+          name: Coffee beans
+          price: 12.5
+          stock: 100
+        - id: 2
+          name: French press
+          price: 30.0
+          stock: 50
+  - as: bob
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 2
+    expect:
+      status: 201
+      json:
+        items:
+        - product_id: 1
+          quantity: 2
+      save:
+        cart_id: cart_id
+  - as: bob
+    method: POST
+    path: /orders
+    json:
+      discount_code: WELCOME10
+    expect:
+      status: 201
+      json:
+        order_id: 100
+        items:
+        - product_id: 1
+          quantity: 2
+        discount:
+          code: WELCOME10
+          value: 10.0
+          type: percentage
+        total: 20.0
+        status: active
+  - as: bob
+    method: GET
+    path: /orders
+    params:
+      status: active
+    expect:
+      status: 200
+      json:
+        items:
+        - id: 100
+          items:
+          - product_id: 1
+            quantity: 2
+          total: 20.0
+          status: active
+  - as: bob
+    method: GET
+    path: /orders/100
+    expect:
+      status: 200
+      json:
+        id: 100
+        items:
+        - product_id: 1
+          quantity: 2
+        total: 20.0
+        status: active
+  - as: bob
+    method: DELETE
+    path: /orders/100
+    expect:
+      status: 200
+      json:
+        id: 100
+        items:
+        - product_id: 1
+          quantity: 2
+        total: 20.0
+        status: cancelled
+- name: TW-103-AC2
+  criterion: AC2
+  category: negative
+  steps:
+  - as: alice
+    method: GET
+    path: /orders/100
+    expect:
+      status: 403
+      detail_contains: Caller does not own the order
+- name: TW-103-AC3
+  criterion: AC3
+  category: happy_path
+  steps:
+  - as: admin
+    method: POST
+    path: /auth/login
+    json:
+      username: admin
+      password: password
+    expect:
+      status: 200
+      json:
+        token: '...'
+      save:
+        token: token
+  - as: admin
+    method: GET
+    path: /orders/100
+    expect:
+      status: 200
+      json:
+        id: 100
+        items:
+        - product_id: 1
+          quantity: 2
+        total: 20.0
+        status: active
