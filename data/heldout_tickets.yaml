@@ -1,0 +1,197 @@
+# Held-out tickets for the router-alone evaluation (evals/router_alone.py).
+# Never used for tuning: do not change prompts or rules based on these tickets.
+# 4 per route. Some are deliberately harder: bug reports without a "Bug:" prefix, behaviour changes
+# that do not say "update the tests", access rules described as features, and vague tickets that still
+# have an acceptance criterion. Fields under "eval" are ground truth only; the router never sees them.
+
+# ---------------- new_feature ----------------
+- id: HO-01
+  title: Gift messages on orders
+  description: Customers can add a short gift message when they place an order. The message is stored with the order and returned when the order is read.
+  criteria:
+    AC1: POST /orders with gift_message "Happy birthday" returns 201 and the order contains that gift_message.
+    AC2: A gift_message longer than 200 characters is rejected with 422.
+  eval: {route: new_feature}
+
+- id: HO-02
+  title: Search products by name
+  description: GET /products gets a new query parameter q that filters products whose name contains the text, case-insensitive.
+  criteria:
+    AC1: GET /products with q=press returns the French press.
+    AC2: GET /products with q=press does not return the Coffee beans.
+  eval: {route: new_feature}
+
+- id: HO-03
+  title: Line totals in the cart
+  description: The cart response should show the price and the line total for every item, so the frontend no longer has to compute it.
+  criteria:
+    AC1: After adding 3 Coffee beans (12.5 each), GET /cart shows a line_total of 37.5 for that item.
+  eval: {route: new_feature}
+
+- id: HO-04
+  title: Low-stock flag on products
+  description: Product details include a boolean low_stock that is true when fewer than 10 items are in stock.
+  criteria:
+    AC1: GET /products/3 (Grinder, stock 5) has low_stock true.
+    AC2: GET /products/1 (Coffee beans, stock 100) has low_stock false.
+  eval: {route: new_feature}
+
+# ---------------- bug_fix ----------------
+- id: HO-05
+  title: "Bug: adding a product that does not exist to the cart returns 500"
+  description: |
+    Steps to reproduce: log in as alice, POST /cart/items with product_id 4242 and quantity 1.
+    Actual: 500 internal server error. Expected: 404 "product not found". Fixed in 1.4.1.
+  criteria:
+    AC1: POST /cart/items with an unknown product_id returns 404 with a message containing "product not found".
+  eval: {route: bug_fix, note: classic bug report}
+
+- id: HO-06
+  title: Wrong total with three different products in the cart
+  description: |
+    Reported by support. A customer added 1 Coffee beans, 1 French press and 1 Grinder and placed the order.
+    The order total was 80.0, but it should be 122.5. Looks like only the last line is counted. Fixed in 1.4.1.
+  criteria:
+    AC1: Placing an order with 1 Coffee beans, 1 French press and 1 Grinder gives total 122.5.
+  eval: {route: bug_fix, note: no "Bug:" prefix, written as a support report}
+
+- id: HO-07
+  title: Empty discount code crashes checkout
+  description: |
+    When the app sends discount_code "" (empty string) to POST /orders, the server answers 500.
+    It should be treated like an unknown code and return 404. Reproduced on 1.4.0, fixed in 1.4.1.
+  criteria:
+    AC1: POST /orders with discount_code "" returns 404.
+  eval: {route: bug_fix, note: no "Bug:" prefix}
+
+- id: HO-08
+  title: "Regression: unknown order status filter returns 500"
+  description: |
+    Since 1.3.2, GET /orders?status=foo returns 500 instead of a validation error.
+    Expected: 422 "unknown status". Fixed in 1.4.1.
+  criteria:
+    AC1: GET /orders with status=foo returns 422.
+  eval: {route: bug_fix, note: says "Regression" instead of "Bug"}
+
+# ---------------- change_existing ----------------
+- id: HO-09
+  title: Raise the cart quantity limit to 20
+  description: The maximum quantity per cart line goes from 10 to 20. Existing cart limit tests must be updated.
+  criteria:
+    AC1: Adding a product with quantity 15 now succeeds with 201.
+    AC2: Adding a product with quantity 21 is rejected with 422.
+  eval: {route: change_existing}
+
+- id: HO-10
+  title: Cancelling twice now returns 409
+  description: Until now, cancelling an order that is already cancelled returned 200. From this release it must return 409 "order already cancelled".
+  criteria:
+    AC1: Cancelling an order a second time returns 409.
+  eval: {route: change_existing, note: does not say "update the tests"}
+
+- id: HO-11
+  title: Unknown discount codes return 400
+  description: Changes the checkout error for unknown discount codes from 404 to 400 so all discount errors share one status. Update existing checkout tests.
+  criteria:
+    AC1: Placing an order with discount code NOPE returns 400.
+    AC2: Placing an order with the valid code WELCOME10 still returns 201.
+  eval: {route: change_existing}
+
+- id: HO-12
+  title: Orders are accepted asynchronously
+  description: Placing an order now returns 202 Accepted instead of 201 Created, because orders are processed by a background worker.
+  criteria:
+    AC1: POST /orders with a non-empty cart returns 202.
+  eval: {route: change_existing, note: response code change without mentioning tests}
+
+# ---------------- access_control ----------------
+- id: HO-13
+  title: Admins can list all orders
+  description: GET /orders with all=true returns every customer's orders, but only for admins.
+  criteria:
+    AC1: An admin calling GET /orders with all=true gets 200.
+    AC2: A customer (alice) calling GET /orders with all=true gets 403.
+    AC3: An anonymous caller gets 401.
+  eval: {route: access_control, note: reads like a feature, but the criteria are about roles}
+
+- id: HO-14
+  title: Customers may only cancel their own orders
+  description: A customer must not be able to cancel another customer's order. Admins can cancel any order.
+  criteria:
+    AC1: Alice cancelling bob's order 100 gets 403.
+    AC2: An admin can cancel a placed order of alice.
+  eval: {route: access_control}
+
+- id: HO-15
+  title: Price changes are admin-only
+  description: PATCH /products/{product_id} changes a product's price. Only the admin role may do this.
+  criteria:
+    AC1: An admin changing the price of product 2 gets 200.
+    AC2: Bob changing the price of product 2 gets 403.
+  eval: {route: access_control}
+
+- id: HO-16
+  title: The cart requires a login
+  description: Reading or changing a cart without a valid token must be refused.
+  criteria:
+    AC1: GET /cart without a token returns 401.
+    AC2: POST /cart/items with an invalid token returns 401.
+  eval: {route: access_control, note: authentication, not roles}
+
+# ---------------- no_test_needed ----------------
+- id: HO-17
+  title: Upgrade FastAPI to 0.116
+  description: Dependency upgrade only. No API behaviour changes are expected.
+  criteria:
+    AC1: The service starts and the existing test suite passes.
+  eval: {route: no_test_needed, note: has a criterion that sounds testable}
+
+- id: HO-18
+  title: Add docstrings to the cart module
+  description: Code documentation only. No behaviour changes.
+  criteria:
+    AC1: Every public function in the cart module has a docstring.
+  eval: {route: no_test_needed}
+
+- id: HO-19
+  title: Rename the order counter
+  description: Internal refactoring. The variable next_order is renamed to order_sequence. Responses are unchanged.
+  criteria:
+    AC1: No change in any API response.
+  eval: {route: no_test_needed}
+
+- id: HO-20
+  title: Local setup instructions in the README
+  description: Add a section on running ShopAPI locally with Docker.
+  criteria:
+    AC1: The README explains how to start the service with Docker.
+  eval: {route: no_test_needed}
+
+# ---------------- human_review ----------------
+- id: HO-21
+  title: Improve the cart experience
+  description: Customers find the cart confusing.
+  criteria:
+    AC1: The cart is easier to use.
+  eval: {route: human_review}
+
+- id: HO-22
+  title: Orders sometimes look wrong
+  description: A few customers said their order looked strange last week. Please check.
+  criteria:
+    AC1: Orders look right.
+  eval: {route: human_review, note: sounds like a bug, but there are no steps or expected values}
+
+- id: HO-23
+  title: Security hardening
+  description: Make the API more secure before the audit.
+  criteria:
+    AC1: The API is more secure.
+  eval: {route: human_review, note: sounds like access control, but nothing is concrete}
+
+- id: HO-24
+  title: Better discounts for marketing
+  description: Marketing wants discounts to work better for the winter campaign.
+  criteria:
+    AC1: Marketing is happy with how discounts work.
+  eval: {route: human_review}
