@@ -610,6 +610,8 @@ def build_graph(rt: Runtime):
             named = criterion_endpoint(criteria[c["criterion"]])
             if named and named != ep.key:
                 c["endpoint"] = named  # the criterion says which endpoint it is about; trust it over the model
+                rt.trace.add(Event("planner", "gate", "endpoint_corrected", ok=False,
+                                   detail=f"{c['id']}: {ep.key} -> {named}"))
             if c.get("category") not in CATEGORIES:
                 c["category"] = "happy_path"
             try:

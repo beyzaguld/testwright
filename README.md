@@ -123,6 +123,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m testwright.cli run TW-101 --bugs B1_EXPIRED_DISCOUNT_ACCEPTED   # a buggy build
 .venv/bin/python -m testwright.cli run TW-102 --tools mcp                           # tools over MCP
 .venv/bin/python -m testwright.cli queue              # items awaiting human approval
+.venv/bin/python -m testwright.cli diagnose TW-105     # which component failed, from runs/traces/TW-105.json
 .venv/bin/python -m evals.run_eval                    # full evaluation (agent + baselines)
 .venv/bin/python -m evals.run_eval --baseline-only    # baselines only
 ```

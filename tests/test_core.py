@@ -185,3 +185,22 @@ def test_unquoted_message_is_not_evidence_and_unstated_success_status_is_repaire
     fixed = auto_repair(test, {"source": "rule:unstated_assertion", "reason": "asserts values the criterion does not "
                                "state: expected status 200, got 201"}, "Placing an order reduces the total.", "POST /orders")
     assert fixed["steps"][-1]["expect"]["status"] == 201
+
+
+def test_diagnose_attributes_failures_to_components(tmp_path):
+    from testwright.diagnose import diagnose, report
+    trace = {"ticket": "T", "breaker_trips": ["loop detected"], "metrics": {}, "events": [
+        {"node": "router", "kind": "route", "name": "bug_fix", "ok": True, "detail": "conf=0.9"},
+        {"node": "planner", "kind": "gate", "name": "plan_validation", "ok": False, "detail": "C1: bad | sent: {}"},
+        {"node": "planner", "kind": "gate", "name": "endpoint_corrected", "ok": False, "detail": "C1: a -> b"},
+        {"node": "planner", "kind": "gate", "name": "plan_ready", "ok": False, "detail": "1 cases (fallback plan)"},
+        {"node": "planner", "kind": "tool", "name": "drop_table", "ok": False, "detail": ""},
+        {"node": "worker", "kind": "gate", "name": "skeleton_fallback", "ok": False, "detail": "C1"},
+        {"node": "critic", "kind": "gate", "name": "verdicts", "ok": False,
+         "detail": '{"pass": 0, "test_bug": 1, "product_bug": 0}'},
+        {"node": "outcome", "kind": "outcome", "name": "tests_ready", "ok": True, "detail": ""}]}
+    comps = [c for c, _ in diagnose(trace)]
+    assert comps == ["planner", "planner", "planner", "tool call", "worker", "critic", "breaker"]
+    f = tmp_path / "t.json"
+    f.write_text(json.dumps(trace))
+    assert report(f).startswith("T · status: tests_ready · route: bug_fix")

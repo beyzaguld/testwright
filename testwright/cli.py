@@ -6,6 +6,7 @@
   python -m testwright.cli queue                      # list items awaiting approval
   python -m testwright.cli approve <id> | reject <id>
   python -m testwright.cli review TW-101 "Always assert the total, not only the status"   # QA lesson
+  python -m testwright.cli diagnose TW-101            # which component failed, from the saved trace
 """
 from __future__ import annotations
 
@@ -64,6 +65,8 @@ def main() -> None:
     rv = sub.add_parser("review")
     rv.add_argument("ticket")
     rv.add_argument("feedback")
+    dg = sub.add_parser("diagnose")
+    dg.add_argument("trace", help="a trace file, or a ticket id for runs/traces/<id>.json")
     args = ap.parse_args()
 
     if args.cmd == "run":
@@ -91,6 +94,10 @@ def main() -> None:
         EpisodicMemory(RUNS / "memory" / "lessons.jsonl").add(
             Lesson(text=args.feedback, project="shopapi", ticket=args.ticket, source="review", importance=8))
         print("lesson stored")
+    elif args.cmd == "diagnose":
+        from .diagnose import report
+        path = Path(args.trace)
+        print(report(path if path.exists() else RUNS / "traces" / f"{args.trace}.json"))
 
 
 if __name__ == "__main__":
