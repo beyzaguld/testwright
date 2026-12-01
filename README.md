@@ -2,7 +2,7 @@
 
 An agent that turns a change ticket into a verified API regression test, and tells a broken test apart from a broken product.
 
-CS 48012 / 58012 Agentic AI Systems, Group 5: Abdullah Heval Çelik, Beyzagül Demir, Ayşe Nil Özdemir.
+CS 58012 Agentic AI Systems, Group 5: Abdullah Heval Çelik, Beyzagül Demir, Ayşe Nil Özdemir.
 
 ## The problem
 
@@ -25,15 +25,6 @@ One of us does this at work today with a one-shot n8n flow: a button sends the t
   - a test file that parses, follows the team rules, covers every criterion and runs in the sandbox,
   - a verdict for every failure (`test_bug` or `product_bug`),
   - a pull request and bug tickets that wait for human approval.
-
-## What changed after the proposal feedback
-
-| Feedback | What we changed |
-|---|---|
-| "Problem definition does not define the problem." | The problem above, with concrete inputs and outputs. A demo API (ShopAPI) with 12 tickets and 11 planted bugs makes it measurable. |
-| "It is not actually routing. It is model selection." | The router now classifies the **kind of change** and sends it to a **different subgraph with different tools, prompts and success checks** (table below). Model size is just a per-route setting. |
-| "What is the underlying mechanism for the planner?" | A bounded ReAct loop with native function calling. It looks things up with tools (spec search, endpoint schema, existing tests, lessons) and submits the plan through a `submit_plan` tool. Deterministic code then validates the plan: every criterion covered, every endpoint present in the spec. A rejected plan goes back to the model with the reasons. |
-| "Better explain the functionalities for block 05." | Workers are spawned per planned case (LangGraph `Send`). Each worker has a category strategy plus deterministic helpers: a valid example body from the schema, mutation operators for negative tests, fixtures for roles. The worker's output must pass the linter and an alignment check before it is accepted. Details below. |
 
 ## Routing: one router, six workflows
 
