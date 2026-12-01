@@ -1,0 +1,45 @@
+{
+  "ticket": "HO-23",
+  "metrics": {
+    "llm_calls": 1,
+    "tool_calls": 0,
+    "redundant_tool_calls": 0,
+    "tokens": 514,
+    "latency_s": 3.0,
+    "breaker_trips": 0,
+    "failed_llm_parses": 0
+  },
+  "breaker_trips": [],
+  "events": [
+    {
+      "node": "gate",
+      "kind": "gate",
+      "name": "acceptance_criteria_present",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "1 criteria"
+    },
+    {
+      "node": "router",
+      "kind": "llm",
+      "name": "classify_ticket",
+      "ok": true,
+      "tokens_in": 489,
+      "tokens_out": 25,
+      "latency_s": 2.91,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "router",
+      "kind": "route",
+      "name": "human_review",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "conf=0.8 tier=M no testable expected behaviour"
+    }
+  ]
+}

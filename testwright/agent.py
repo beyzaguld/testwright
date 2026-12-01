@@ -542,7 +542,9 @@ def auto_repair(test: dict, verdict: dict, criterion_text: str, endpoint_key: st
 # ---------------------------------------------------------------------------------------------
 # graph
 
-def build_graph(rt: Runtime):
+def build_graph(rt: Runtime, nodes: dict | None = None):
+    """Compile the graph. If `nodes` is given, the node functions are also put in it, so the
+    component evaluations (evals/router_alone.py, evals/worker_alone.py) can call one node on its own."""
     spec = default_spec()
     cfg = rt.config
 
@@ -1134,6 +1136,8 @@ def build_graph(rt: Runtime):
                             ["planner", "rules"])
     for end in ("outcome", "escalate", "close"):
         g.add_edge(end, END)
+    if nodes is not None:
+        nodes.update(gate=gate, router=router, worker=worker)
     return g.compile()
 
 

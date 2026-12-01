@@ -1,0 +1,35 @@
+{
+  "ticket": "WC-10",
+  "metrics": {
+    "llm_calls": 1,
+    "tool_calls": 1,
+    "redundant_tool_calls": 0,
+    "tokens": 854,
+    "latency_s": 7.8,
+    "breaker_trips": 0,
+    "failed_llm_parses": 0
+  },
+  "breaker_trips": [],
+  "events": [
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process method=GET,path=/products/{product_id}"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_negative",
+      "ok": true,
+      "tokens_in": 783,
+      "tokens_out": 71,
+      "latency_s": 7.77,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    }
+  ]
+}

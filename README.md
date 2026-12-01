@@ -116,6 +116,8 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m testwright.cli queue              # items awaiting human approval
 .venv/bin/python -m evals.run_eval                    # full evaluation (agent + baselines)
 .venv/bin/python -m evals.run_eval --baseline-only    # baselines only
+.venv/bin/python -m evals.router_alone                 # router alone on 24 held-out tickets
+.venv/bin/python -m evals.worker_alone                 # worker alone on 15 hand-written cases
 ```
 
 ### Baselines (`evals/baselines.py`)
@@ -135,6 +137,15 @@ TW_LLM_BACKEND=openai TW_LLM_BASE_URL=http://localhost:11434/v1 TW_LLM_MODEL=qwe
   .venv/bin/python -m testwright.cli run TW-101
 ```
 
+### Component evaluations
+
+| Script | What it runs | Data |
+|---|---|---|
+| `evals/router_alone.py` | gate + router only (one LLM call per ticket); accuracy per route, mistakes, low-confidence fallbacks | `data/heldout_tickets.yaml`: 24 held-out tickets, 4 per route, never used for tuning |
+| `evals/worker_alone.py` | one worker per planned case, no planner/critic/repair; first try, after retry, skeleton, passes on clean build, planted bug caught (also for model-written tests only) | `data/worker_cases.yaml`: 15 hand-written cases covering all 6 categories and all 11 planted bugs, each with a reference test that is checked in `tests/test_component_evals.py` |
+
+Do not tune prompts or rules on these files, or they stop being held out.
+
 ## Repository map
 
 ```
@@ -142,7 +153,8 @@ demo_api/       ShopAPI (FastAPI), its OpenAPI contract, 11 switchable planted b
 data/           12 tickets with labels, and the existing test suite
 testwright/     agent.py (graph), llm.py, tools.py, mcp_server.py, mcp_client.py, memory.py,
                 linter.py, sandbox.py, spec.py, dsl.py, hitl.py, trace.py, prompts.py, cli.py
-evals/          run_eval.py (Lecture 6 checklist), baselines.py (one-shot, fair one-shot, retry loop)
+evals/          run_eval.py (Lecture 6 checklist), baselines.py (one-shot, fair one-shot, retry loop),
+                router_alone.py, worker_alone.py (component evaluations)
 tests/          unit tests (scripted LLM)
 docs/           progress report
 ```

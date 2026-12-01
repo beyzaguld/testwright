@@ -1,0 +1,21 @@
+name: 'AC1: discount applied once'
+criterion: AC1
+category: happy_path
+steps:
+- as: alice
+  method: POST
+  path: /cart/items
+  json:
+    product_id: 1
+    quantity: 2
+  expect:
+    status: 201
+- method: POST
+  path: /orders
+  expect:
+    status: 201
+    json:
+      total: 27.0
+  as: alice
+  json:
+    discount_code: WELCOME10

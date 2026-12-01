@@ -1,0 +1,21 @@
+name: 'AC1: total sums all lines'
+criterion: AC1
+category: scenario
+steps:
+- as: alice
+  method: POST
+  path: /cart/items
+  json:
+    product_id: 1
+    quantity: 2
+  expect:
+    status: 201
+- method: POST
+  path: /orders
+  expect:
+    status: 201
+    json:
+      total: 55.0
+  as: alice
+  json:
+    discount_code: WELCOME10

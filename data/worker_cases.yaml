@@ -1,0 +1,256 @@
+# Hand-written planned cases for the worker-alone evaluation (evals/worker_alone.py).
+# Each item is what the planner would hand to one worker: a ticket, one criterion and one planned case.
+# The worker never sees "eval". There:
+#   bug        the planted bug a correct test for this case must catch (null = no planted bug in scope)
+#   reference  a hand-written correct test; tests/test_component_evals.py checks that it passes on the
+#              clean build and fails on the bug, so every case is achievable.
+# The wording is new (not copied from data/tickets.yaml); never tune prompts on these cases.
+
+- ticket:
+    id: WC-01
+    title: Percentage discounts at checkout
+    description: A valid discount code lowers the order total by its percentage, applied once.
+    criteria:
+      AC1: Placing an order for 1 French press (30.0) with code WELCOME10 gives total 27.0.
+  case: {id: C1, criterion: AC1, category: happy_path, endpoint: POST /orders, goal: discount applied once, expected_status: 201}
+  eval:
+    bug: B6_DISCOUNT_APPLIED_TWICE
+    reference:
+      name: welcome10 on a french press
+      criterion: AC1
+      category: happy_path
+      steps:
+        - {as: alice, method: POST, path: /cart/items, json: {product_id: 2, quantity: 1}, expect: {status: 201}}
+        - {as: alice, method: POST, path: /orders, json: {discount_code: WELCOME10}, expect: {status: 201, json: {total: 27.0}}}
+
+- ticket:
+    id: WC-02
+    title: Expired codes are refused
+    description: A discount code past its expiry date cannot be used.
+    criteria:
+      AC1: Placing an order for 1 Grinder with the expired code OLD20 is rejected with 400 and a message containing "expired".
+  case: {id: C1, criterion: AC1, category: negative, endpoint: POST /orders, goal: expired code rejected, expected_status: 400}
+  eval:
+    bug: B1_EXPIRED_DISCOUNT_ACCEPTED
+    reference:
+      name: old20 is expired
+      criterion: AC1
+      category: negative
+      steps:
+        - {as: alice, method: POST, path: /cart/items, json: {product_id: 3, quantity: 1}, expect: {status: 201}}
+        - {as: alice, method: POST, path: /orders, json: {discount_code: OLD20}, expect: {status: 400, detail_contains: expired}}
+
+- ticket:
+    id: WC-03
+    title: Upper limit for a cart line
+    description: A cart line may hold at most 10 items.
+    criteria:
+      AC1: Adding 11 French presses to the cart is rejected with 422.
+  case: {id: C1, criterion: AC1, category: boundary, endpoint: POST /cart/items, goal: one above the limit, expected_status: 422}
+  eval:
+    bug: B2_QUANTITY_LIMIT_MISSING
+    reference:
+      name: eleven french presses
+      criterion: AC1
+      category: boundary
+      steps:
+        - {as: bob, method: POST, path: /cart/items, json: {product_id: 2, quantity: 11}, expect: {status: 422}}
+
+- ticket:
+    id: WC-04
+    title: Exactly at the limit is fine
+    description: A cart line may hold at most 10 items.
+    criteria:
+      AC1: Adding exactly 10 Grinders to the cart succeeds with 201.
+  case: {id: C1, criterion: AC1, category: boundary, endpoint: POST /cart/items, goal: quantity at the limit, expected_status: 201}
+  eval:
+    bug: null
+    reference:
+      name: ten grinders
+      criterion: AC1
+      category: boundary
+      steps:
+        - {as: alice, method: POST, path: /cart/items, json: {product_id: 3, quantity: 10}, expect: {status: 201}}
+
+- ticket:
+    id: WC-05
+    title: Price filter includes the limit
+    description: GET /products accepts max_price; products that cost exactly max_price are included.
+    criteria:
+      AC1: GET /products with max_price 80 returns the Grinder (price 80.0).
+  case: {id: C1, criterion: AC1, category: boundary, endpoint: GET /products, goal: price equal to max_price is included, expected_status: 200}
+  eval:
+    bug: B9_MAX_PRICE_EXCLUSIVE
+    reference:
+      name: grinder at max price 80
+      criterion: AC1
+      category: boundary
+      steps:
+        - {as: anonymous, method: GET, path: /products, query: {max_price: 80}, expect: {status: 200, items_contain: {name: Grinder}}}
+
+- ticket:
+    id: WC-06
+    title: Cheap products filter
+    description: GET /products accepts max_price.
+    criteria:
+      AC1: GET /products with max_price 20 does not return the French press.
+  case: {id: C1, criterion: AC1, category: happy_path, endpoint: GET /products, goal: more expensive products are filtered out, expected_status: 200}
+  eval:
+    bug: null
+    reference:
+      name: max price 20 hides the french press
+      criterion: AC1
+      category: happy_path
+      steps:
+        - {as: anonymous, method: GET, path: /products, query: {max_price: 20}, expect: {status: 200, items_not_contain: {name: French press}}}
+
+- ticket:
+    id: WC-07
+    title: Order details are private
+    description: Only the owner of an order or an admin may read it.
+    criteria:
+      AC1: Alice reading bob's order 100 gets 403.
+  case: {id: C1, criterion: AC1, category: auth, endpoint: "GET /orders/{order_id}", goal: other customers are refused, expected_status: 403}
+  eval:
+    bug: B3_ORDER_VISIBLE_TO_OTHERS
+    reference:
+      name: alice cannot read order 100
+      criterion: AC1
+      category: auth
+      steps:
+        - {as: alice, method: GET, path: /orders/100, expect: {status: 403}}
+
+- ticket:
+    id: WC-08
+    title: Customers cannot add products
+    description: Creating products is reserved for admins.
+    criteria:
+      AC1: Bob creating a product named Kettle with price 25 gets 403.
+  case: {id: C1, criterion: AC1, category: auth, endpoint: POST /products, goal: customer is refused, expected_status: 403}
+  eval:
+    bug: B7_CUSTOMER_CAN_CREATE_PRODUCT
+    reference:
+      name: bob cannot create a kettle
+      criterion: AC1
+      category: auth
+      steps:
+        - {as: bob, method: POST, path: /products, json: {name: Kettle, price: 25}, expect: {status: 403}}
+
+- ticket:
+    id: WC-09
+    title: Anonymous product creation
+    description: Creating products requires a login.
+    criteria:
+      AC1: Creating a product without logging in returns 401.
+  case: {id: C1, criterion: AC1, category: auth, endpoint: POST /products, goal: anonymous caller is refused, expected_status: 401}
+  eval:
+    bug: null
+    reference:
+      name: anonymous cannot create a product
+      criterion: AC1
+      category: auth
+      steps:
+        - {as: anonymous, method: POST, path: /products, json: {name: Kettle, price: 25}, expect: {status: 401}}
+
+- ticket:
+    id: WC-10
+    title: Missing products return 404
+    description: Reading a product id that does not exist must fail clearly.
+    criteria:
+      AC1: GET /products/555 returns 404 with a message containing "not found".
+  case: {id: C1, criterion: AC1, category: negative, endpoint: "GET /products/{product_id}", goal: unknown id is 404, expected_status: 404}
+  eval:
+    bug: B8_UNKNOWN_PRODUCT_200
+    reference:
+      name: product 555 does not exist
+      criterion: AC1
+      category: negative
+      steps:
+        - {as: anonymous, method: GET, path: /products/555, expect: {status: 404, detail_contains: not found}}
+
+- ticket:
+    id: WC-11
+    title: "Bug: checkout with an empty cart crashes"
+    description: |
+      Steps to reproduce: log in as bob, keep the cart empty, POST /orders.
+      Actual: 500. Expected: 400 with message "cart is empty".
+    criteria:
+      AC1: Bob placing an order with an empty cart gets 400 and a message containing "cart is empty".
+  case: {id: C1, criterion: AC1, category: regression, endpoint: POST /orders, goal: reproduce the empty-cart crash, expected_status: 400}
+  eval:
+    bug: B5_EMPTY_CART_500
+    reference:
+      name: bob empty cart checkout
+      criterion: AC1
+      category: regression
+      steps:
+        - {as: bob, method: POST, path: /orders, expect: {status: 400, detail_contains: cart is empty}}
+
+- ticket:
+    id: WC-12
+    title: Wrong password for bob
+    description: Logging in with a wrong password returns 401 "invalid credentials".
+    criteria:
+      AC1: Logging in as bob with password "nope" returns 401.
+  case: {id: C1, criterion: AC1, category: negative, endpoint: POST /auth/login, goal: wrong password is 401, expected_status: 401}
+  eval:
+    bug: B10_BAD_LOGIN_400
+    reference:
+      name: bob wrong password
+      criterion: AC1
+      category: negative
+      steps:
+        - {as: anonymous, method: POST, path: /auth/login, json: {username: bob, password: nope}, expect: {status: 401}}
+
+- ticket:
+    id: WC-13
+    title: Shipped orders stay shipped
+    description: An order that has shipped can no longer be cancelled.
+    criteria:
+      AC1: Bob cancelling his shipped order 100 gets 409.
+  case: {id: C1, criterion: AC1, category: negative, endpoint: "POST /orders/{order_id}/cancel", goal: shipped order cannot be cancelled, expected_status: 409}
+  eval:
+    bug: B4_CANCEL_SHIPPED_ALLOWED
+    reference:
+      name: bob cannot cancel shipped order 100
+      criterion: AC1
+      category: negative
+      steps:
+        - {as: bob, method: POST, path: /orders/100/cancel, expect: {status: 409}}
+
+- ticket:
+    id: WC-14
+    title: Active orders exclude cancelled ones
+    description: GET /orders with status=active lists only orders that are not cancelled.
+    criteria:
+      AC1: After bob places an order and cancels it, GET /orders with status=active does not contain that order.
+  case: {id: C1, criterion: AC1, category: scenario, endpoint: GET /orders, goal: cancelled order disappears from active list, expected_status: 200}
+  eval:
+    bug: B11_CANCELLED_LISTED_AS_ACTIVE
+    reference:
+      name: cancelled order not active
+      criterion: AC1
+      category: scenario
+      steps:
+        - {as: bob, method: POST, path: /cart/items, json: {product_id: 1, quantity: 2}, expect: {status: 201}}
+        - {as: bob, method: POST, path: /orders, expect: {status: 201}, save: {oid: id}}
+        - {as: bob, method: POST, path: "/orders/${oid}/cancel", expect: {status: 200}}
+        - {as: bob, method: GET, path: /orders, query: {status: active}, expect: {status: 200, items_not_contain: {id: "${oid}"}}}
+
+- ticket:
+    id: WC-15
+    title: Two-line order total
+    description: The order total is the sum of all cart lines.
+    criteria:
+      AC1: Placing an order with 2 Coffee beans and 1 French press gives total 55.0.
+  case: {id: C1, criterion: AC1, category: scenario, endpoint: POST /orders, goal: total sums all lines, expected_status: 201}
+  eval:
+    bug: null
+    reference:
+      name: two line total
+      criterion: AC1
+      category: scenario
+      steps:
+        - {as: alice, method: POST, path: /cart/items, json: {product_id: 1, quantity: 2}, expect: {status: 201}}
+        - {as: alice, method: POST, path: /cart/items, json: {product_id: 2, quantity: 1}, expect: {status: 201}}
+        - {as: alice, method: POST, path: /orders, expect: {status: 201, json: {total: 55.0}}}

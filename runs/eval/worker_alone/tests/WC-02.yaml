@@ -1,0 +1,12 @@
+name: 'Team Test WC-02: Expired codes are refused'
+criterion: AC1
+category: negative
+steps:
+- as: alice
+  method: POST
+  path: /orders
+  json:
+    discount_code: OLD20
+  expect:
+    status: 400
+    detail_contains: expired

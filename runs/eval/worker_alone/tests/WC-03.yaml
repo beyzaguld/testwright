@@ -1,0 +1,13 @@
+name: 'AC1: one above the limit'
+criterion: AC1
+category: boundary
+steps:
+- as: bob
+  method: POST
+  path: /cart/items
+  json:
+    product_id: 2
+    quantity: 11
+  expect:
+    status: 422
+    detail_contains: quantity out of range

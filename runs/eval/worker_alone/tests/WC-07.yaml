@@ -1,0 +1,9 @@
+name: 'AC1: other customers are refused'
+criterion: AC1
+category: auth
+steps:
+- method: GET
+  path: /orders/100
+  expect:
+    status: 403
+  as: bob

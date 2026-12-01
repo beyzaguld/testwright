@@ -1,0 +1,75 @@
+{
+  "ticket": "WC-05",
+  "metrics": {
+    "llm_calls": 2,
+    "tool_calls": 1,
+    "redundant_tool_calls": 0,
+    "tokens": 1823,
+    "latency_s": 19.2,
+    "breaker_trips": 0,
+    "failed_llm_parses": 0
+  },
+  "breaker_trips": [],
+  "events": [
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process method=GET,path=/products"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_boundary",
+      "ok": true,
+      "tokens_in": 778,
+      "tokens_out": 114,
+      "latency_s": 8.95,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "reply was not a JSON test"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_boundary",
+      "ok": true,
+      "tokens_in": 798,
+      "tokens_out": 133,
+      "latency_s": 10.13,
+      "detail": "mlx:mlx-community/Qwen2.5-3B-Instruct-4bit"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "assert the outcome the criterion states in the last step: {\"items_contain\": {\"name\": \"Grinder\"}}"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "skeleton_fallback",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "C1"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+name: missing_product_returns_404
+criterion: AC1
+category: negative
+steps:
+- as: anonymous
+  method: GET
+  path: /products/555
+  expect:
+    status: 404
+    detail_contains: not found
