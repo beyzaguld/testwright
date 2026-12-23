@@ -126,6 +126,42 @@ class MLXBackend(Backend):
             return text, calls, len(tok.encode(prompt)), len(tok.encode(out))
 
 
+def tools_in_prompt(messages: list[dict], tools: list[dict]) -> list[dict]:
+    """Write the tools and tool results as plain text, in the format of Qwen2.5's chat template.
+
+    For servers whose own tool-call parser is unreliable: they only see normal messages, and
+    parse_tool_calls() reads the <tool_call> blocks on our side.
+    """
+    block = ("\n\n# Tools\n\nYou may call one or more functions to assist with the user query.\n\n"
+             "You are provided with function signatures within <tools></tools> XML tags:\n<tools>\n"
+             + "\n".join(json.dumps({"type": "function", "function": t}) for t in tools)
+             + "\n</tools>\n\nFor each function call, return a json object with function name and arguments "
+             "within <tool_call></tool_call> XML tags:\n<tool_call>\n"
+             '{"name": <function-name>, "arguments": <args-json-object>}\n</tool_call>')
+    out: list[dict] = []
+    after_tool = False
+    for m in messages:
+        text = m.get("content") or ""
+        if m["role"] == "tool":
+            text = f"<tool_response>\n{text}\n</tool_response>"
+            if after_tool:
+                out[-1]["content"] += "\n" + text
+            else:
+                out.append({"role": "user", "content": text})
+            after_tool = True
+            continue
+        after_tool = False
+        for c in m.get("tool_calls") or []:
+            call = json.dumps({"name": c["name"], "arguments": c["arguments"]})
+            text += ("\n" if text else "") + f"<tool_call>\n{call}\n</tool_call>"
+        out.append({"role": m["role"], "content": text})
+    if out and out[0]["role"] == "system":
+        out[0]["content"] += block
+    else:
+        out.insert(0, {"role": "system", "content": block.strip()})
+    return out
+
+
 class OpenAICompatBackend(Backend):
     """Ollama / vLLM / any /v1/chat/completions server."""
     name = "openai"
@@ -146,6 +182,15 @@ class OpenAICompatBackend(Backend):
 
     def chat(self, messages, tools, max_tokens, temperature):
         import httpx
+        if os.environ.get("TW_LLM_PROMPT_TOOLS") == "1":
+            r = httpx.post(f"{self.base_url}/chat/completions", timeout=120, json={
+                "model": self.model_id, "temperature": temperature, "max_tokens": max_tokens,
+                "messages": tools_in_prompt(messages, tools)})
+            r.raise_for_status()
+            data = r.json()
+            usage = data.get("usage", {})
+            text, calls = parse_tool_calls(data["choices"][0]["message"]["content"] or "")
+            return text, calls, usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0)
         wire = []
         for m in messages:  # OpenAI wants arguments as a JSON string
             m = dict(m)
