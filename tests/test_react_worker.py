@@ -1,0 +1,70 @@
+"""The bounded ReAct worker (TW_WORKER=react)."""
+import json
+from pathlib import Path
+
+import yaml
+
+from evals.component_common import runtime_and_nodes
+from testwright.agent import Config, unstated_failures
+from testwright.llm import ScriptedBackend
+
+CASES = {i["ticket"]["id"]: i for i in yaml.safe_load(
+    (Path(__file__).parent.parent / "data" / "worker_cases.yaml").read_text(encoding="utf-8"))}
+
+
+def _run(tmp_path, case_id, drafts, bugs=(), max_turns=5):
+    """Each draft is (tool name, test dict)."""
+    left = list(drafts)
+
+    def fn(_system, _user):
+        name, test = left.pop(0) if len(left) > 1 else left[0]
+        return "<tool_call>" + json.dumps({"name": name, "arguments": {"test": test}}) + "</tool_call>"
+    item = CASES[case_id]
+    rt, nodes = runtime_and_nodes(ScriptedBackend(fn), case_id, tmp_path,
+                                  Config(worker_mode="react", worker_max_turns=max_turns))
+    test = nodes["worker"]({"case": dict(item["case"]), "ticket": item["ticket"], "model_tier": "M", "lessons": [],
+                            "route": "new_feature", "build_bugs": list(bugs)})["cases"][0]
+    return test, rt.trace.events
+
+
+def _with(test, **expect):
+    t = json.loads(json.dumps(test))
+    t["steps"][-1]["expect"].update(expect)
+    return t
+
+
+def test_invented_message_is_corrected_after_a_run(tmp_path):
+    good = CASES["WC-08"]["eval"]["reference"]
+    test, ev = _run(tmp_path, "WC-08", [("run_test", _with(good, detail_contains="Caller is not an admin")),
+                                        ("run_test", good)])
+    assert "detail_contains" not in test["steps"][-1]["expect"]
+    assert [e.detail for e in ev if e.name == "react_result"] == ["C1: passes"]
+    assert sum(e.kind == "llm" for e in ev) == 2
+
+
+def test_real_bug_is_kept_as_a_failing_test(tmp_path):
+    good = CASES["WC-08"]["eval"]["reference"]
+    hidden = _with(good, status=201)  # tries to make the bug disappear
+    test, ev = _run(tmp_path, "WC-08", [("run_test", good), ("run_test", hidden), ("submit_test", good)],
+                    bugs=["B7_CUSTOMER_CAN_CREATE_PRODUCT"])
+    assert test["steps"][-1]["expect"]["status"] == 403
+    assert any(e.name == "worker_output_check" for e in ev)  # the 201 draft was rejected
+    assert [e.detail for e in ev if e.name == "react_result"] == ["C1: fails on a stated value"]
+
+
+def test_unstated_failure_cannot_be_submitted_and_loop_is_bounded(tmp_path):
+    bad = _with(CASES["WC-08"]["eval"]["reference"], detail_contains="Caller is not an admin")
+    _, ev = _run(tmp_path, "WC-08", [("submit_test", bad)], max_turns=3)
+    assert sum(e.kind == "llm" for e in ev) == 3
+    assert [e.detail for e in ev if e.name == "react_result"] == ["C1: turn limit"]
+
+
+def test_no_usable_draft_falls_back_to_the_skeleton(tmp_path):
+    _, ev = _run(tmp_path, "WC-08", [("run_test", {})], max_turns=2)
+    assert any(e.name == "skeleton_fallback" for e in ev)
+
+
+def test_setup_step_failure_is_the_tests_own_mistake():
+    text = ("test 'x' (AC1, auth): FAIL\n  step 1: POST /cart/items -> 201 (expected 201) cannot save cid: field 'id' "
+            "not in response | body {}\n  step 2: GET /orders -> 200 (expected 403) status 200 != 403 | body {}")
+    assert unstated_failures(text, "gets 403") == ["step 1: cannot save cid: field 'id' not in response"]

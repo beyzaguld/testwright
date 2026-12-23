@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import operator
+import os
 import re
 from dataclasses import dataclass, field
 from typing import Annotated, Any, TypedDict
@@ -59,6 +60,16 @@ SUBMIT_PLAN = {
 }
 
 
+_TEST_ARG = {"type": "object", "required": ["test"], "properties": {
+    "test": {"type": "object", "description": "the whole JSON test: name, steps"}}}
+WORKER_REACT_TOOLS = [
+    {"name": "run_test", "description": "Run your draft test in the sandbox and see what every step really returned.",
+     "parameters": _TEST_ARG},
+    {"name": "submit_test", "description": "Hand in a test that still fails, only when the test is right and the API "
+                                           "does not do what the criterion says.", "parameters": _TEST_ARG},
+]
+
+
 def merge_cases(old: list, new: list) -> list:
     """Reducer for worker fan-in: concurrent appends, plus an explicit reset between trials."""
     if new and new[0] == RESET:
@@ -101,6 +112,8 @@ class Config:
     max_iterations: int = 3
     max_trials: int = 3
     planner_max_tools: int = 4
+    worker_mode: str = field(default_factory=lambda: os.environ.get("TW_WORKER", "one_shot"))  # or "react"
+    worker_max_turns: int = 5
     token_budget: int = 80_000
     temperature: float = 0.0
     route_tier: dict = field(default_factory=lambda: {
@@ -386,6 +399,34 @@ def alignment_problems(test: dict, case: dict | None, criterion_text: str) -> li
     if q:
         problems.append(f"send the query parameters the criterion names in the last step: \"query\": {json.dumps(q)}")
     return problems
+
+
+def unstated_failures(run_text: str, criterion_text: str) -> list[str]:
+    """Failures in a sandbox report that the criterion does not state, so the test is wrong, not the product.
+
+    Only the last step can carry product evidence; a failing setup step is always the test's own mistake.
+    """
+    steps = re.findall(r"^  step (\d+): .*?\(expected [^)]*\) (.*) \| body ", run_text, re.M)
+    if not steps:
+        return ["the test did not run: " + run_text[:200]]
+    crit = criterion_text.lower()
+    stated = stated_outcomes(criterion_text)
+    out = []
+    for i, (num, marks) in enumerate(steps):
+        if marks == "ok":
+            continue
+        for f in marks.split("; "):
+            status = re.fullmatch(r"status \S+ != (\d+)", f)
+            detail = re.fullmatch(r"detail does not contain ['\"](.*)['\"]", f)
+            field_name = re.match(r"([\w.]+):", f)
+            ok = i == len(steps) - 1 and (
+                (status and int(status.group(1)) in statuses_in(criterion_text))
+                or (detail and detail.group(1).lower() in crit)
+                or (f.startswith("items ") and ({"items_contain", "items_not_contain"} & set(stated)))
+                or (field_name and field_name.group(1).split(".")[0] in (stated.get("json") or {})))
+            if not ok:
+                out.append(f"step {num}: {f}")
+    return out
 
 
 def needs_setup(criterion_text: str) -> bool:
@@ -723,10 +764,58 @@ def build_graph(rt: Runtime, nodes: dict | None = None):
     def dispatch(state: State) -> list[Send]:
         """Orchestrator-workers: one worker per planned case, chosen at runtime by the plan."""
         return [Send("worker", {"case": c, "ticket": state["ticket"], "model_tier": state.get("model_tier", "M"),
-                                "lessons": state.get("lessons", []), "route": state["route"]})
+                                "lessons": state.get("lessons", []), "route": state["route"],
+                                "build_bugs": state.get("build_bugs", [])})
                 for c in state["plan"]]
 
     # -- worker (block 05) ------------------------------------------------------------------------
+    def react_worker(llm: LLM, system: str, user: str, case: dict, crit_text: str, build_bugs: list) -> dict | None:
+        """Bounded ReAct worker: write a draft, run it in the sandbox, read the result, correct it.
+
+        Code decides when it is done: a draft is accepted when it passes the worker checks and the sandbox run.
+        A failing test can only be handed in when the failure is about something the criterion states, so the
+        worker cannot make a real bug disappear by weakening the test; the critic judges it afterwards.
+        """
+        messages = [{"role": "system", "content": system + P.WORKER_REACT},
+                    {"role": "user", "content": user + "\n\nCall run_test with your first draft."}]
+        best, how = None, "turn limit"
+        for _turn in range(cfg.worker_max_turns):
+            text, calls = llm.chat("worker", "react_step", messages, WORKER_REACT_TOOLS, 700)
+            if not calls:  # a bare JSON test counts as a draft
+                calls = [{"id": "call_text", "name": "run_test", "arguments": extract_json(text) or {}}]
+                text = ""
+            call = calls[0]
+            messages.append({"role": "assistant", "content": text[:300], "tool_calls": [call]})
+            args = call["arguments"] if isinstance(call["arguments"], dict) else {}
+            raw = args.get("test", args)
+            test = normalize_test(extract_json(raw) if isinstance(raw, str) else raw, case)
+            problems = ((validate_test(test) + alignment_problems(test, case, crit_text)) if test
+                        else ["send the whole JSON test in 'test'"])
+            if call["name"] not in ("run_test", "submit_test"):
+                obs = f"TOOL ERROR: {call['name']!r} is not available; use run_test or submit_test"
+            elif problems:
+                rt.trace.add(Event("worker", "gate", "worker_output_check", ok=False, detail="; ".join(problems)[:200]))
+                obs = "NOT RUN, the draft was rejected: " + "; ".join(problems)[:500]
+            else:
+                suite = yaml.safe_dump({"ticket": "DRAFT", "tests": [test]}, sort_keys=False)
+                run_text = rt.tools.call("worker", "run_tests", {"suite_yaml": suite, "bugs": sorted(build_bugs)})
+                best = test
+                if ": PASS" in run_text.split("\n")[0]:
+                    how = "passes"
+                    break
+                wrong = unstated_failures(run_text, crit_text)
+                if call["name"] == "submit_test" and not wrong:
+                    how = "fails on a stated value"
+                    break
+                obs = run_text[:900] + "\n" + (
+                    "Fix the test: the criterion does not state these: " + "; ".join(wrong)[:400] if wrong else
+                    "The API does not return what the criterion states. Check the caller, the data and the setup steps. "
+                    "If they are right, call submit_test with the same test; do not change the stated value.")
+            messages.append({"role": "tool", "tool_call_id": call["id"], "name": call["name"], "content": obs})
+        if best:
+            rt.trace.add(Event("worker", "gate", "react_result", ok=how != "turn limit", detail=f"{case['id']}: {how}"))
+        return best
+
     def worker(payload: dict) -> dict:
         case, t = payload["case"], payload["ticket"]
         llm = rt.llm(payload.get("model_tier", "M"))
@@ -751,7 +840,10 @@ def build_graph(rt: Runtime, nodes: dict | None = None):
         user = "\n\n".join(parts) + "\n\nThe JSON test:"
         test = None
         crit_text = t["criteria"][case["criterion"]]
-        for _attempt in range(2):
+        react = cfg.worker_mode == "react"
+        if react:
+            test = react_worker(llm, system, "\n\n".join(parts), case, crit_text, payload.get("build_bugs", []))
+        for _attempt in range(0 if react else 2):
             test = normalize_test(llm.json("worker", f"write_{case['category']}", system, user, 600), case)
             problems = (validate_test(test) + alignment_problems(test, case, crit_text)) if test else ["reply was not a JSON test"]
             if not problems:

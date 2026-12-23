@@ -86,6 +86,14 @@ You write ONE API test in a JSON test language. Reply with the JSON object of th
 Category guidance ({category}): {guidance}
 """
 
+WORKER_REACT = """
+Work in a loop with the tools, not with a plain reply:
+1. Call run_test with a complete draft. You get back what every step really returned.
+2. If the draft was wrong, correct it and call run_test again.
+The values in the criterion are the requirement: never change them to match the API. Everything else (messages,
+fields to save, setup steps) must match what the API really returned. If you do not know a message, leave it out.
+"""
+
 WORKER_GUIDANCE = {
     "happy_path": "Use a valid body (see the valid body example). Add setup steps the call needs. Assert the status and key response fields.",
     "negative": "Pick the invalid body from the 'invalid bodies' list that matches the criterion. Assert the error status.",
