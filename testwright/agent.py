@@ -360,7 +360,7 @@ def missing_outcomes(test: dict, criterion_text: str) -> dict:
     for key, val in want.items():
         if key == "json":
             have = last.get("json") or {}
-            miss = {k: v for k, v in val.items() if k not in have}
+            miss = {k: v for k, v in val.items() if k not in have or _num(str(have[k])) != _num(str(v))}
             if miss:
                 missing["json"] = miss
         elif last.get(key) != val:
@@ -401,7 +401,8 @@ def alignment_problems(test: dict, case: dict | None, criterion_text: str) -> li
     return problems
 
 
-VALUE_MISMATCH = re.compile(r"([\w.]+): expected (.+), got (.+)")
+# A single value, not a list or an object: a whole items list copied into a test is noise, not a requirement.
+VALUE_MISMATCH = re.compile(r"([\w.]+): expected ([^\[{].*), got (.+)")
 
 
 def adopted_values(test: dict, contested: dict) -> list[str]:
@@ -847,7 +848,9 @@ def build_graph(rt: Runtime, nodes: dict | None = None):
                     how = "fails on a stated value"
                     break
                 obs = run_text[:900] + "\n" + (
-                    "Fix the test: the criterion does not state these: " + "; ".join(wrong)[:400] if wrong else
+                    "Fix the test: the criterion does not state these: " + "; ".join(wrong)[:400]
+                    + (". Remove the exact items list from expect.json; items_contain or items_not_contain is enough."
+                       if any("items: expected" in w for w in wrong) else "") if wrong else
                     "The API does not return what the criterion states. Check the caller, the data and the setup steps. "
                     "If they are right, call submit_test with the same test; do not change the stated value.")
             rt.trace.add(Event("worker", "gate", "draft", ok=False, detail=json.dumps(

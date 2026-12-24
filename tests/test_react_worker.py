@@ -5,7 +5,7 @@ from pathlib import Path
 import yaml
 
 from evals.component_common import runtime_and_nodes
-from testwright.agent import Config, unstated_failures
+from testwright.agent import Config, missing_outcomes, unstated_failures
 from testwright.llm import ScriptedBackend
 
 CASES = {i["ticket"]["id"]: i for i in yaml.safe_load(
@@ -90,3 +90,21 @@ def test_test_written_as_the_tool_call_is_accepted(tmp_path):
     item = CASES["WC-08"]
     nodes["worker"]({"case": dict(item["case"]), "ticket": item["ticket"], "route": "new_feature"})
     assert [e.detail for e in rt.trace.events if e.name == "react_result"] == ["C1: passes"]
+
+
+def test_miscalculated_stated_total_is_rejected_before_the_run(tmp_path):
+    """TW-101: the model took 10% off the stated 22.5 and got 20.25, exactly what the double-discount bug returns."""
+    crit = "A cart with 2 Coffee beans (12.5 each) gives total 22.5."
+    test = {"steps": [{"method": "POST", "path": "/orders", "expect": {"status": 201, "json": {"total": 20.25}}}]}
+    assert missing_outcomes(test, crit) == {"json": {"total": 22.5}}
+    test["steps"][0]["expect"]["json"]["total"] = 22.50
+    assert missing_outcomes(test, crit) == {}
+
+
+def test_copied_items_list_is_dropped_not_protected(tmp_path):
+    good = CASES["WC-05"]["eval"]["reference"]
+    with_list = _with(good, json={"items": [{"id": 3, "name": "Grinder", "price": 80.0}]})
+    test, ev = _run(tmp_path, "WC-05", [("run_test", with_list), ("submit_test", with_list), ("run_test", good)])
+    assert "json" not in test["steps"][-1]["expect"]
+    assert not any(e.name == "assertion_guard" for e in ev)
+    assert [e.detail for e in ev if e.name == "react_result"] == ["C1: passes"]
