@@ -1,0 +1,14 @@
+name: Adding exactly 10 Grinders to the cart succeeds
+criterion: AC1
+category: boundary
+steps:
+- as: alice
+  method: POST
+  path: /cart/items
+  json:
+    product_id: 3
+    quantity: 10
+  expect:
+    status: 201
+  save:
+    oid: id

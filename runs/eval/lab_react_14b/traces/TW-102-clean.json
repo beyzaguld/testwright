@@ -1,0 +1,365 @@
+{
+  "ticket": "TW-102",
+  "metrics": {
+    "llm_calls": 8,
+    "tool_calls": 12,
+    "redundant_tool_calls": 4,
+    "tokens": 11753,
+    "latency_s": 53.3,
+    "breaker_trips": 0,
+    "failed_llm_parses": 0
+  },
+  "breaker_trips": [],
+  "events": [
+    {
+      "node": "gate",
+      "kind": "gate",
+      "name": "acceptance_criteria_present",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "3 criteria"
+    },
+    {
+      "node": "router",
+      "kind": "llm",
+      "name": "classify_ticket",
+      "ok": true,
+      "tokens_in": 542,
+      "tokens_out": 25,
+      "latency_s": 2.28,
+      "detail": "openai:qwen2.5-14b"
+    },
+    {
+      "node": "router",
+      "kind": "route",
+      "name": "change_existing",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "conf=0.9 tier=M existing behaviour constraints change"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "search_spec",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.016,
+      "detail": "in-process query=Cart quantity limits Adding a "
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "recall_lessons",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process query=Cart quantity limits Adding a "
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "search_tests",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.016,
+      "detail": "in-process query=Cart quantity limits Adding a "
+    },
+    {
+      "node": "planner",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1432,
+      "tokens_out": 50,
+      "latency_s": 5.59,
+      "detail": "openai tool_calls=['get_endpoint', 'search_tests']"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process method=POST,path=/cart/items"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "search_tests",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process query=POST /cart/items"
+    },
+    {
+      "node": "planner",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1820,
+      "tokens_out": 228,
+      "latency_s": 11.34,
+      "detail": "openai tool_calls=['submit_plan']"
+    },
+    {
+      "node": "planner",
+      "kind": "gate",
+      "name": "plan_validation",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": " | sent: {\"plan\": [{\"id\": \"C1\", \"criterion\": \"AC1\", \"category\": \"happy_path\", \"endpoint\": \"POST /cart/items\", \"goal\": \"Adding a p"
+    },
+    {
+      "node": "planner",
+      "kind": "gate",
+      "name": "plan_ready",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "3 cases"
+    },
+    {
+      "node": "worker",
+      "kind": "cache",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "cache hit method=POST,path=/cart/items"
+    },
+    {
+      "node": "worker",
+      "kind": "cache",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "cache hit method=POST,path=/cart/items"
+    },
+    {
+      "node": "worker",
+      "kind": "cache",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "cache hit method=POST,path=/cart/items"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1321,
+      "tokens_out": 93,
+      "latency_s": 7.22,
+      "detail": "openai tool_calls=['run_test']"
+    },
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "run_tests",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.016,
+      "detail": "in-process bugs=[]"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "react_result",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "C1: passes"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1314,
+      "tokens_out": 115,
+      "latency_s": 14.37,
+      "detail": "openai tool_calls=['run_test']"
+    },
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "run_tests",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.016,
+      "detail": "in-process bugs=[]"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "draft",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "[{\"as\": \"alice\", \"method\": \"POST\", \"path\": \"/cart/items\", \"json\": {\"product_id\": 1, \"quantity\": 0}, \"expect\": {\"status\": 422, \"detail_contains\": \"Quantity out of range or wrong type\"}}]"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1350,
+      "tokens_out": 105,
+      "latency_s": 20.25,
+      "detail": "openai tool_calls=['run_test']"
+    },
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "run_tests",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.016,
+      "detail": "in-process bugs=[]"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "draft",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "[{\"as\": \"alice\", \"method\": \"POST\", \"path\": \"/cart/items\", \"json\": {\"product_id\": 1, \"quantity\": 11}, \"expect\": {\"status\": 422, \"detail_contains\": \"Quantity out of range or wrong type\"}}]"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1550,
+      "tokens_out": 118,
+      "latency_s": 12.9,
+      "detail": "openai tool_calls=['run_test']"
+    },
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "run_tests",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.016,
+      "detail": "in-process bugs=[]"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "react_result",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "C3: passes"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1582,
+      "tokens_out": 108,
+      "latency_s": 13.69,
+      "detail": "openai tool_calls=['run_test']"
+    },
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "run_tests",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.016,
+      "detail": "in-process bugs=[]"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "react_result",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "C2: passes"
+    },
+    {
+      "node": "lint",
+      "kind": "gate",
+      "name": "test_file_linter",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "0 blocking, 0 need approval"
+    },
+    {
+      "node": "run",
+      "kind": "tool",
+      "name": "sandbox_run",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "3/3 pass on build clean"
+    },
+    {
+      "node": "critic",
+      "kind": "gate",
+      "name": "verdicts",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "{\"pass\": 3, \"test_bug\": 0, \"product_bug\": 0}"
+    },
+    {
+      "node": "outcome",
+      "kind": "tool",
+      "name": "open_pull_request",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process ticket=TW-102,summary=Tests for TW-102 (change_exist"
+    },
+    {
+      "node": "outcome",
+      "kind": "outcome",
+      "name": "tests_ready",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "1 items awaiting approval"
+    }
+  ]
+}

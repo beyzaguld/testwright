@@ -1,0 +1,75 @@
+{
+  "ticket": "WC-10",
+  "metrics": {
+    "llm_calls": 2,
+    "tool_calls": 1,
+    "redundant_tool_calls": 0,
+    "tokens": 1821,
+    "latency_s": 3.0,
+    "breaker_trips": 0,
+    "failed_llm_parses": 0
+  },
+  "breaker_trips": [],
+  "events": [
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process method=GET,path=/products/{product_id}"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_negative",
+      "ok": true,
+      "tokens_in": 783,
+      "tokens_out": 98,
+      "latency_s": 1.56,
+      "detail": "openai:qwen2.5-3b"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "L008 [Ticket WC-10: Missing products return 404] step 1: variable ${product_id} is used before it is saved; use the values from the criterion: ['555']"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_negative",
+      "ok": true,
+      "tokens_in": 843,
+      "tokens_out": 97,
+      "latency_s": 1.42,
+      "detail": "openai:qwen2.5-3b"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "L008 [GET /products/555 returns 404 with a message containing 'not found'] step 1: variable ${product_id} is used before it is saved"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "skeleton_fallback",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "C1"
+    }
+  ]
+}

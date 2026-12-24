@@ -1,0 +1,27 @@
+ticket: TW-110
+tests:
+- name: 'auth_login.yaml :: login with wrong password'
+  criterion: AC1
+  category: negative
+  steps:
+  - as: alice
+    method: POST
+    path: /auth/login
+    json:
+      username: alice
+      password: wrong-pass
+    expect:
+      status: 401
+      detail_contains: invalid credentials
+- name: 'auth_login.yaml :: login with correct password'
+  criterion: AC2
+  category: happy_path
+  steps:
+  - as: alice
+    method: POST
+    path: /auth/login
+    json:
+      username: alice
+      password: alice-pass
+    expect:
+      status: 200

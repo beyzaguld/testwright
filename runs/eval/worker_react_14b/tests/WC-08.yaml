@@ -1,0 +1,14 @@
+name: Customers cannot add products
+criterion: AC1
+category: auth
+steps:
+- as: bob
+  method: POST
+  path: /products
+  json:
+    name: Kettle
+    price: 25.0
+    stock: 10
+  expect:
+    status: 403
+    detail_contains: admin role required

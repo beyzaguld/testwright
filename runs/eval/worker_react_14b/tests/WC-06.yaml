@@ -1,0 +1,13 @@
+name: Cheap products filter
+criterion: AC1
+category: happy_path
+steps:
+- as: anonymous
+  method: GET
+  path: /products
+  query:
+    max_price: 20
+  expect:
+    status: 200
+    items_not_contain:
+      name: French press

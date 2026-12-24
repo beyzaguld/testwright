@@ -1,0 +1,75 @@
+{
+  "ticket": "WC-14",
+  "metrics": {
+    "llm_calls": 2,
+    "tool_calls": 1,
+    "redundant_tool_calls": 0,
+    "tokens": 2740,
+    "latency_s": 12.3,
+    "breaker_trips": 0,
+    "failed_llm_parses": 0
+  },
+  "breaker_trips": [],
+  "events": [
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process method=GET,path=/orders"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_scenario",
+      "ok": true,
+      "tokens_in": 926,
+      "tokens_out": 600,
+      "latency_s": 8.81,
+      "detail": "openai:qwen2.5-3b"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "the last step must call GET /orders (the endpoint of this case); assert the outcome the criterion states in the last step: {\"items_not_contain\": {\"id\": \"${oid}\"}}"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_scenario",
+      "ok": true,
+      "tokens_in": 979,
+      "tokens_out": 235,
+      "latency_s": 3.39,
+      "detail": "openai:qwen2.5-3b"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "send the query parameters the criterion names in the last step: \"query\": {\"status\": \"active\"}"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "skeleton_fallback",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "C1"
+    }
+  ]
+}

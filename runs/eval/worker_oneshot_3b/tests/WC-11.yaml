@@ -1,0 +1,10 @@
+name: checkout with an empty cart crashes
+criterion: AC1
+category: regression
+steps:
+- as: bob
+  method: POST
+  path: /orders
+  expect:
+    status: 400
+    detail_contains: cart is empty

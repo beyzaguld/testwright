@@ -1,0 +1,10 @@
+ticket: TW-107
+tests:
+- name: C2
+  criterion: AC1
+  category: regression
+  steps:
+  - method: GET
+    path: /products/999
+    expect:
+      status: 404

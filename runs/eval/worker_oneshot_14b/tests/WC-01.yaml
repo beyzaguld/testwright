@@ -1,0 +1,23 @@
+name: Percentage discounts at checkout
+criterion: AC1
+category: happy_path
+steps:
+- as: alice
+  method: POST
+  path: /cart/items
+  json:
+    product_id: 2
+    quantity: 1
+  expect:
+    status: 201
+- as: alice
+  method: POST
+  path: /orders
+  json:
+    discount_code: WELCOME10
+  expect:
+    status: 201
+    json:
+      total: 27.0
+  save:
+    oid: id

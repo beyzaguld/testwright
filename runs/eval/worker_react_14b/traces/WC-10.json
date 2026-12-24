@@ -1,0 +1,55 @@
+{
+  "ticket": "WC-10",
+  "metrics": {
+    "llm_calls": 1,
+    "tool_calls": 2,
+    "redundant_tool_calls": 0,
+    "tokens": 1230,
+    "latency_s": 5.6,
+    "breaker_trips": 0,
+    "failed_llm_parses": 0
+  },
+  "breaker_trips": [],
+  "events": [
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process method=GET,path=/products/{product_id}"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1140,
+      "tokens_out": 90,
+      "latency_s": 5.55,
+      "detail": "openai tool_calls=['run_test']"
+    },
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "run_tests",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.016,
+      "detail": "in-process bugs=[]"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "react_result",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "C1: passes"
+    }
+  ]
+}

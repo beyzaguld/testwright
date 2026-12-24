@@ -1,0 +1,9 @@
+name: Order details are private
+criterion: AC1
+category: auth
+steps:
+- as: alice
+  method: GET
+  path: /orders/100
+  expect:
+    status: 403

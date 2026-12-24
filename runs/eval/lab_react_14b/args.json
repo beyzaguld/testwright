@@ -1,0 +1,15 @@
+{
+  "tickets": null,
+  "no_buggy": false,
+  "no_baseline": true,
+  "no_judge": true,
+  "baseline_only": false,
+  "baselines": [
+    "one_shot",
+    "one_shot_fair",
+    "retry"
+  ],
+  "retry_calls": 6,
+  "retry_tokens": 7400,
+  "out": "runs/eval/lab_react3_14b"
+}

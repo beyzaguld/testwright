@@ -1,0 +1,35 @@
+name: Cancelled order not in active list
+criterion: AC1
+category: scenario
+steps:
+- as: bob
+  method: POST
+  path: /cart/items
+  json:
+    product_id: 1
+    quantity: 2
+  expect:
+    status: 201
+  save:
+    cid: id
+- as: bob
+  method: POST
+  path: /orders
+  expect:
+    status: 201
+  save:
+    oid: id
+- as: bob
+  method: POST
+  path: /orders/${oid}/cancel
+  expect:
+    status: 200
+- as: bob
+  method: GET
+  path: /orders
+  query:
+    status: active
+  expect:
+    status: 200
+    items_not_contain:
+      id: ${oid}

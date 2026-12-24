@@ -1,0 +1,33 @@
+name: 'AC1: cancelled order disappears from active list'
+criterion: AC1
+category: scenario
+steps:
+- as: bob
+  method: POST
+  path: /cart/items
+  json:
+    product_id: 1
+    quantity: 2
+  expect:
+    status: 201
+- as: bob
+  method: POST
+  path: /orders
+  expect:
+    status: 201
+  save:
+    oid: id
+- as: bob
+  method: POST
+  path: /orders/${oid}/cancel
+  expect:
+    status: 200
+- as: bob
+  method: GET
+  path: /orders
+  expect:
+    status: 200
+    items_not_contain:
+      id: ${oid}
+  query:
+    status: active

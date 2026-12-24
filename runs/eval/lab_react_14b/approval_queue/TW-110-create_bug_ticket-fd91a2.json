@@ -1,0 +1,12 @@
+{
+  "id": "TW-110-create_bug_ticket-fd91a2",
+  "action": "create_bug_ticket",
+  "ticket": "TW-110",
+  "status": "AWAITING_APPROVAL",
+  "reason": "files a bug for the development team",
+  "payload": {
+    "title": "TW-110: auth_login.yaml :: login with wrong password fails (expected status 401, got 400)",
+    "evidence": "test 'auth_login.yaml :: login with wrong password' (AC1, negative): FAIL\n  step 1: POST /auth/login -> 400 (expected 401) status 400 != 401 | body {\"detail\": \"invalid credentials\"}"
+  },
+  "created_at": 1798083245.279033
+}

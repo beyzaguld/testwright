@@ -1,0 +1,15 @@
+name: 'C1: Adding exactly 10 Grinders to the cart succeeds with 201'
+criterion: AC1
+category: boundary
+steps:
+- as: bob
+  method: POST
+  path: /cart/items
+  json:
+    product_id: 3
+    quantity: 10
+  expect:
+    status: 201
+    detail_contains: Item added
+  save:
+    oid: id

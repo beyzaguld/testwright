@@ -1,0 +1,38 @@
+ticket: TW-104
+tests:
+- name: customer cancels shipped order
+  criterion: AC1
+  category: negative
+  steps:
+  - as: bob
+    method: POST
+    path: /orders/100/cancel
+    expect:
+      status: 409
+      detail_contains: shipped orders cannot be cancelled
+- name: customer cancels own placed order
+  criterion: AC2
+  category: happy_path
+  steps:
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 2
+    expect:
+      status: 201
+  - as: alice
+    method: POST
+    path: /orders
+    expect:
+      status: 201
+    save:
+      oid: id
+  - as: alice
+    method: POST
+    path: /orders/${oid}/cancel
+    expect:
+      status: 200
+      json:
+        status: cancelled

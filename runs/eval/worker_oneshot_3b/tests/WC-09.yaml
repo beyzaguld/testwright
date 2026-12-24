@@ -1,0 +1,10 @@
+name: 'Ticket WC-09: Anonymous product creation'
+criterion: AC1
+category: auth
+steps:
+- as: anonymous
+  method: POST
+  path: /products
+  expect:
+    status: 401
+    detail_contains: Authentication credentials were not provided

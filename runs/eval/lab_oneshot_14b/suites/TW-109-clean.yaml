@@ -1,0 +1,28 @@
+ticket: TW-109
+tests:
+- name: Filter products by maximum price
+  criterion: AC1
+  category: happy_path
+  steps:
+  - as: anonymous
+    method: GET
+    path: /products
+    query:
+      max_price: 30
+    expect:
+      status: 200
+      items_contain:
+        name: French press
+- name: Filter products by maximum price (2)
+  criterion: AC2
+  category: negative
+  steps:
+  - as: anonymous
+    method: GET
+    path: /products
+    query:
+      max_price: 30
+    expect:
+      status: 200
+      items_not_contain:
+        name: Grinder

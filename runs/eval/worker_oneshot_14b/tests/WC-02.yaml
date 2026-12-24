@@ -1,0 +1,20 @@
+name: Expired codes are refused
+criterion: AC1
+category: negative
+steps:
+- as: alice
+  method: POST
+  path: /cart/items
+  json:
+    product_id: 3
+    quantity: 1
+  expect:
+    status: 201
+- as: alice
+  method: POST
+  path: /orders
+  json:
+    discount_code: OLD20
+  expect:
+    status: 400
+    detail_contains: expired

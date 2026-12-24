@@ -1,0 +1,12 @@
+{
+  "id": "TW-103-open_pull_request-36b892",
+  "action": "open_pull_request",
+  "ticket": "TW-103",
+  "status": "AWAITING_APPROVAL",
+  "reason": "adds a test file to the shared test repository",
+  "payload": {
+    "suite_yaml": "ticket: TW-103\ntests:\n- name: bob GET /orders/100 -> 200\n  criterion: AC1\n  category: auth\n  steps:\n  - as: bob\n    method: GET\n    path: /orders/100\n    expect:\n      status: 200\n- name: 'AC2: Another customer (alice) reading order 100 gets 403.'\n  criterion: AC2\n  category: auth\n  steps:\n  - method: GET\n    path: /orders/100\n    expect:\n      status: 403\n    as: alice\n- name: 'AC3: An admin can read order 100 with 200.'\n  criterion: AC3\n  category: auth\n  steps:\n  - method: GET\n    path: /orders/100\n    expect:\n      status: 200\n    as: admin\n",
+    "summary": "Tests for TW-103 (access_control): 2 pass, 1 expected-fail (product bug)."
+  },
+  "created_at": 1798083859.0753899
+}

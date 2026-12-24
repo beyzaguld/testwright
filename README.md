@@ -146,6 +146,16 @@ TW_LLM_BACKEND=openai TW_LLM_BASE_URL=http://localhost:11434/v1 TW_LLM_MODEL=qwe
   .venv/bin/python -m testwright.cli run TW-101
 ```
 
+A llama.cpp or vLLM server works too. With `TW_LLM_PROMPT_TOOLS=1` the tools are written in the prompt and the tool
+calls are parsed on our side. `TW_WORKER=react` switches on the bounded ReAct worker, which runs its draft in the
+sandbox before handing it in (at most 5 turns):
+
+```bash
+llama-server -m Qwen2.5-14B-Instruct-Q4_K_M.gguf -ngl 99 -c 8192 -np 1 -fa --port 8080
+TW_LLM_BACKEND=openai TW_LLM_BASE_URL=http://127.0.0.1:8080/v1 TW_LLM_MODEL=qwen2.5-14b \
+TW_LLM_PROMPT_TOOLS=1 TW_WORKER=react python -m evals.run_eval --no-baseline --no-judge --out runs/eval/lab_react_14b
+```
+
 ### Component evaluations
 
 | Script | What it runs | Data |

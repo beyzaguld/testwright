@@ -1,0 +1,437 @@
+{
+  "ticket": "TW-102",
+  "metrics": {
+    "llm_calls": 9,
+    "tool_calls": 12,
+    "redundant_tool_calls": 1,
+    "tokens": 11787,
+    "latency_s": 25.7,
+    "breaker_trips": 1,
+    "failed_llm_parses": 0
+  },
+  "breaker_trips": [
+    "loop detected: the same failures after a fix"
+  ],
+  "events": [
+    {
+      "node": "gate",
+      "kind": "gate",
+      "name": "acceptance_criteria_present",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "3 criteria"
+    },
+    {
+      "node": "router",
+      "kind": "llm",
+      "name": "classify_ticket",
+      "ok": true,
+      "tokens_in": 542,
+      "tokens_out": 34,
+      "latency_s": 0.77,
+      "detail": "openai:qwen2.5-3b"
+    },
+    {
+      "node": "router",
+      "kind": "route",
+      "name": "change_existing",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "conf=0.9 tier=M existing cart quantity limits need to be updated to match new acceptance criteria"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "search_spec",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process query=Cart quantity limits Adding a "
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "recall_lessons",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process query=Cart quantity limits Adding a "
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "search_tests",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process query=Cart quantity limits Adding a "
+    },
+    {
+      "node": "planner",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1432,
+      "tokens_out": 211,
+      "latency_s": 3.76,
+      "detail": "openai tool_calls=['search_tests', 'recall_lessons']"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "search_tests",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.016,
+      "detail": "in-process query=POST /cart/items"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "recall_lessons",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process query=POST /cart/items"
+    },
+    {
+      "node": "planner",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1734,
+      "tokens_out": 500,
+      "latency_s": 7.44,
+      "detail": "openai tool_calls=[]"
+    },
+    {
+      "node": "planner",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1840,
+      "tokens_out": 191,
+      "latency_s": 2.83,
+      "detail": "openai tool_calls=['submit_plan']"
+    },
+    {
+      "node": "planner",
+      "kind": "gate",
+      "name": "plan_validation",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": " | sent: {\"plan\": [{\"id\": \"C1\", \"criterion\": \"AC1\", \"category\": \"happy_path\", \"endpoint\": \"POST /cart/items\", \"goal\": \"adding a p"
+    },
+    {
+      "node": "planner",
+      "kind": "gate",
+      "name": "plan_ready",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "3 cases"
+    },
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process method=POST,path=/cart/items"
+    },
+    {
+      "node": "worker",
+      "kind": "cache",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "cache hit method=POST,path=/cart/items"
+    },
+    {
+      "node": "worker",
+      "kind": "cache",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "cache hit method=POST,path=/cart/items"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_negative",
+      "ok": true,
+      "tokens_in": 955,
+      "tokens_out": 125,
+      "latency_s": 2.25,
+      "detail": "openai:qwen2.5-3b"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_negative",
+      "ok": true,
+      "tokens_in": 953,
+      "tokens_out": 119,
+      "latency_s": 4.12,
+      "detail": "openai:qwen2.5-3b"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_happy_path",
+      "ok": true,
+      "tokens_in": 964,
+      "tokens_out": 156,
+      "latency_s": 6.56,
+      "detail": "openai:qwen2.5-3b"
+    },
+    {
+      "node": "lint",
+      "kind": "gate",
+      "name": "test_file_linter",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "0 blocking, 0 need approval"
+    },
+    {
+      "node": "run",
+      "kind": "tool",
+      "name": "sandbox_run",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "0/3 pass on build ['B2_QUANTITY_LIMIT_MISSING']"
+    },
+    {
+      "node": "critic",
+      "kind": "gate",
+      "name": "verdicts",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "{\"pass\": 0, \"test_bug\": 3, \"product_bug\": 0}"
+    },
+    {
+      "node": "fix",
+      "kind": "cache",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "cache hit method=POST,path=/cart/items"
+    },
+    {
+      "node": "fix",
+      "kind": "llm",
+      "name": "repair_test",
+      "ok": true,
+      "tokens_in": 897,
+      "tokens_out": 120,
+      "latency_s": 2.17,
+      "detail": "openai:qwen2.5-3b"
+    },
+    {
+      "node": "fix",
+      "kind": "gate",
+      "name": "auto_repair",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "Cart quantity limits - Adding a product with quantity 11 is "
+    },
+    {
+      "node": "fix",
+      "kind": "gate",
+      "name": "auto_repair",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "Cart quantity limits - quantity 0 is rejected with 422"
+    },
+    {
+      "node": "lint",
+      "kind": "gate",
+      "name": "test_file_linter",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "0 blocking, 0 need approval"
+    },
+    {
+      "node": "run",
+      "kind": "tool",
+      "name": "sandbox_run",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "1/3 pass on build ['B2_QUANTITY_LIMIT_MISSING']"
+    },
+    {
+      "node": "critic",
+      "kind": "gate",
+      "name": "verdicts",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "{\"pass\": 1, \"test_bug\": 1, \"product_bug\": 1}"
+    },
+    {
+      "node": "fix",
+      "kind": "cache",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "cache hit method=POST,path=/cart/items"
+    },
+    {
+      "node": "fix",
+      "kind": "llm",
+      "name": "repair_test",
+      "ok": true,
+      "tokens_in": 894,
+      "tokens_out": 120,
+      "latency_s": 1.87,
+      "detail": "openai:qwen2.5-3b"
+    },
+    {
+      "node": "lint",
+      "kind": "gate",
+      "name": "test_file_linter",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "0 blocking, 0 need approval"
+    },
+    {
+      "node": "run",
+      "kind": "tool",
+      "name": "sandbox_run",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "1/3 pass on build ['B2_QUANTITY_LIMIT_MISSING']"
+    },
+    {
+      "node": "critic",
+      "kind": "gate",
+      "name": "verdicts",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "{\"pass\": 1, \"test_bug\": 1, \"product_bug\": 1}"
+    },
+    {
+      "node": "breaker",
+      "kind": "gate",
+      "name": "circuit_breaker",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "loop detected: the same failures after a fix"
+    },
+    {
+      "node": "fix",
+      "kind": "gate",
+      "name": "skeleton_swap",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "Ticket TW-102: Cart quantity limits - AC1"
+    },
+    {
+      "node": "lint",
+      "kind": "gate",
+      "name": "test_file_linter",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "0 blocking, 0 need approval"
+    },
+    {
+      "node": "run",
+      "kind": "tool",
+      "name": "sandbox_run",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "2/3 pass on build ['B2_QUANTITY_LIMIT_MISSING']"
+    },
+    {
+      "node": "critic",
+      "kind": "gate",
+      "name": "verdicts",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "{\"pass\": 2, \"test_bug\": 0, \"product_bug\": 1}"
+    },
+    {
+      "node": "outcome",
+      "kind": "tool",
+      "name": "open_pull_request",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process ticket=TW-102,summary=Tests for TW-102 (change_exist"
+    },
+    {
+      "node": "outcome",
+      "kind": "tool",
+      "name": "create_bug_ticket",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process ticket=TW-102,title=TW-102: Cart quantity limits -,evidence=test 'Cart quantity limits - A"
+    },
+    {
+      "node": "outcome",
+      "kind": "outcome",
+      "name": "bug_reported",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "2 items awaiting approval"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+ticket: TW-111
+tests:
+- name: 'orders_cancel.yaml :: customer cancels own placed order'
+  criterion: AC1
+  category: scenario
+  steps:
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 2
+    expect:
+      status: 201
+  - as: alice
+    method: POST
+    path: /orders
+    expect:
+      status: 201
+    save:
+      oid: id
+  - as: alice
+    method: POST
+    path: /orders/${oid}/cancel
+    expect:
+      status: 200
+  - as: alice
+    method: GET
+    path: /orders?status=active
+    expect:
+      status: 200
+      items_not_contain:
+        id: ${oid}
+- name: Cancelled orders are hidden from the active order list
+  criterion: AC2
+  category: happy_path
+  steps:
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 2
+    expect:
+      status: 201
+  - as: alice
+    method: POST
+    path: /orders
+    expect:
+      status: 201
+    save:
+      oid: id
+  - as: alice
+    method: GET
+    path: /orders?status=active
+    expect:
+      status: 200
+      items_contain:
+        id: ${oid}

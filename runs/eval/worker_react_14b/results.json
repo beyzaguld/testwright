@@ -1,0 +1,223 @@
+{
+  "cases_file": "data\\worker_cases.yaml",
+  "summary": {
+    "cases": 15,
+    "first_try": "10/15 (67%)",
+    "after_retry": "5/15 (33%)",
+    "skeleton": "0/15 (0%)",
+    "lint_clean": "15/15 (100%)",
+    "passes_clean": "15/15 (100%)",
+    "bugs_caught": "11/11 (100%)",
+    "bugs_caught_by_model_tests": "11/11 (100%)",
+    "by_category": {
+      "auth": {
+        "first_try": "2/3 (67%)",
+        "bugs_caught": "2/2 (100%)"
+      },
+      "boundary": {
+        "first_try": "1/3 (33%)",
+        "bugs_caught": "2/2 (100%)"
+      },
+      "happy_path": {
+        "first_try": "1/2 (50%)",
+        "bugs_caught": "1/1 (100%)"
+      },
+      "negative": {
+        "first_try": "4/4 (100%)",
+        "bugs_caught": "4/4 (100%)"
+      },
+      "regression": {
+        "first_try": "1/1 (100%)",
+        "bugs_caught": "1/1 (100%)"
+      },
+      "scenario": {
+        "first_try": "1/2 (50%)",
+        "bugs_caught": "1/1 (100%)"
+      }
+    },
+    "avg_llm_calls": 1.8,
+    "avg_tokens": 2793
+  },
+  "rows": [
+    {
+      "case": "WC-01",
+      "category": "happy_path",
+      "how": "first_try",
+      "rejections": 0,
+      "lint_blocking": 0,
+      "passes_clean": true,
+      "bug": "B6_DISCOUNT_APPLIED_TWICE",
+      "bug_caught": true,
+      "llm_calls": 1,
+      "tokens": 1520
+    },
+    {
+      "case": "WC-02",
+      "category": "negative",
+      "how": "first_try",
+      "rejections": 0,
+      "lint_blocking": 0,
+      "passes_clean": true,
+      "bug": "B1_EXPIRED_DISCOUNT_ACCEPTED",
+      "bug_caught": true,
+      "llm_calls": 1,
+      "tokens": 1495
+    },
+    {
+      "case": "WC-03",
+      "category": "boundary",
+      "how": "after_retry",
+      "rejections": 2,
+      "lint_blocking": 0,
+      "passes_clean": true,
+      "bug": "B2_QUANTITY_LIMIT_MISSING",
+      "bug_caught": true,
+      "llm_calls": 4,
+      "tokens": 6279
+    },
+    {
+      "case": "WC-04",
+      "category": "boundary",
+      "how": "first_try",
+      "rejections": 0,
+      "lint_blocking": 0,
+      "passes_clean": true,
+      "bug": null,
+      "bug_caught": null,
+      "llm_calls": 1,
+      "tokens": 1397
+    },
+    {
+      "case": "WC-05",
+      "category": "boundary",
+      "how": "after_retry",
+      "rejections": 1,
+      "lint_blocking": 0,
+      "passes_clean": true,
+      "bug": "B9_MAX_PRICE_EXCLUSIVE",
+      "bug_caught": true,
+      "llm_calls": 3,
+      "tokens": 4682
+    },
+    {
+      "case": "WC-06",
+      "category": "happy_path",
+      "how": "after_retry",
+      "rejections": 1,
+      "lint_blocking": 0,
+      "passes_clean": true,
+      "bug": null,
+      "bug_caught": null,
+      "llm_calls": 3,
+      "tokens": 4743
+    },
+    {
+      "case": "WC-07",
+      "category": "auth",
+      "how": "first_try",
+      "rejections": 0,
+      "lint_blocking": 0,
+      "passes_clean": true,
+      "bug": "B3_ORDER_VISIBLE_TO_OTHERS",
+      "bug_caught": true,
+      "llm_calls": 1,
+      "tokens": 1345
+    },
+    {
+      "case": "WC-08",
+      "category": "auth",
+      "how": "after_retry",
+      "rejections": 1,
+      "lint_blocking": 0,
+      "passes_clean": true,
+      "bug": "B7_CUSTOMER_CAN_CREATE_PRODUCT",
+      "bug_caught": true,
+      "llm_calls": 3,
+      "tokens": 4704
+    },
+    {
+      "case": "WC-09",
+      "category": "auth",
+      "how": "first_try",
+      "rejections": 0,
+      "lint_blocking": 0,
+      "passes_clean": true,
+      "bug": null,
+      "bug_caught": null,
+      "llm_calls": 1,
+      "tokens": 1448
+    },
+    {
+      "case": "WC-10",
+      "category": "negative",
+      "how": "first_try",
+      "rejections": 0,
+      "lint_blocking": 0,
+      "passes_clean": true,
+      "bug": "B8_UNKNOWN_PRODUCT_200",
+      "bug_caught": true,
+      "llm_calls": 1,
+      "tokens": 1230
+    },
+    {
+      "case": "WC-11",
+      "category": "regression",
+      "how": "first_try",
+      "rejections": 0,
+      "lint_blocking": 0,
+      "passes_clean": true,
+      "bug": "B5_EMPTY_CART_500",
+      "bug_caught": true,
+      "llm_calls": 1,
+      "tokens": 1465
+    },
+    {
+      "case": "WC-12",
+      "category": "negative",
+      "how": "first_try",
+      "rejections": 0,
+      "lint_blocking": 0,
+      "passes_clean": true,
+      "bug": "B10_BAD_LOGIN_400",
+      "bug_caught": true,
+      "llm_calls": 1,
+      "tokens": 1289
+    },
+    {
+      "case": "WC-13",
+      "category": "negative",
+      "how": "first_try",
+      "rejections": 0,
+      "lint_blocking": 0,
+      "passes_clean": true,
+      "bug": "B4_CANCEL_SHIPPED_ALLOWED",
+      "bug_caught": true,
+      "llm_calls": 2,
+      "tokens": 2969
+    },
+    {
+      "case": "WC-14",
+      "category": "scenario",
+      "how": "after_retry",
+      "rejections": 1,
+      "lint_blocking": 0,
+      "passes_clean": true,
+      "bug": "B11_CANCELLED_LISTED_AS_ACTIVE",
+      "bug_caught": true,
+      "llm_calls": 3,
+      "tokens": 5793
+    },
+    {
+      "case": "WC-15",
+      "category": "scenario",
+      "how": "first_try",
+      "rejections": 0,
+      "lint_blocking": 0,
+      "passes_clean": true,
+      "bug": null,
+      "bug_caught": null,
+      "llm_calls": 1,
+      "tokens": 1530
+    }
+  ]
+}

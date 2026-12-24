@@ -1,0 +1,29 @@
+ticket: TW-103
+tests:
+- name: bob GET /orders/100 -> 200
+  criterion: AC1
+  category: auth
+  steps:
+  - as: bob
+    method: GET
+    path: /orders/100
+    expect:
+      status: 200
+- name: alice GET /orders/100 -> 403
+  criterion: AC2
+  category: auth
+  steps:
+  - as: alice
+    method: GET
+    path: /orders/100
+    expect:
+      status: 403
+- name: admin GET /orders/100 -> 200
+  criterion: AC3
+  category: auth
+  steps:
+  - as: admin
+    method: GET
+    path: /orders/100
+    expect:
+      status: 200

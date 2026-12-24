@@ -1,0 +1,39 @@
+ticket: TW-102
+tests:
+- name: Adding a product with quantity 10 succeeds with 201
+  criterion: AC1
+  category: happy_path
+  steps:
+  - method: POST
+    path: /cart/items
+    expect:
+      status: 201
+    as: alice
+    json:
+      product_id: 1
+      quantity: 10
+- name: 'orders_cancel.yaml :: customer cancels own placed order :: POST /cart/items
+    -> 201'
+  criterion: AC2
+  category: negative
+  steps:
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 11
+    expect:
+      status: 422
+- name: Adding a product with quantity 0 is rejected with 422
+  criterion: AC3
+  category: negative
+  steps:
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 0
+    expect:
+      status: 422

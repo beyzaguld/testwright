@@ -1,0 +1,31 @@
+name: Order total with 2 Coffee beans and 1 French press
+criterion: AC1
+category: scenario
+steps:
+- as: alice
+  method: POST
+  path: /cart/items
+  json:
+    product_id: 1
+    quantity: 2
+  expect:
+    status: 201
+  save:
+    cid: id
+- as: alice
+  method: POST
+  path: /cart/items
+  json:
+    product_id: 2
+    quantity: 1
+  expect:
+    status: 201
+  save:
+    cid2: id
+- as: alice
+  method: POST
+  path: /orders
+  expect:
+    status: 201
+    json:
+      total: 55.0

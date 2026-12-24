@@ -1,0 +1,24 @@
+name: Two-line order total
+criterion: AC1
+category: scenario
+steps:
+- as: alice
+  method: POST
+  path: /cart/items
+  json:
+    product_id: 1
+    quantity: 2
+  expect:
+    status: 201
+  save:
+    cid: id
+- as: alice
+  method: POST
+  path: /orders
+  expect:
+    status: 201
+    json:
+      total: 55.0
+    detail_contains: total
+  save:
+    oid: id

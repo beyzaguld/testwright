@@ -1,0 +1,12 @@
+{
+  "id": "TW-102-create_bug_ticket-c63b9b",
+  "action": "create_bug_ticket",
+  "ticket": "TW-102",
+  "status": "AWAITING_APPROVAL",
+  "reason": "files a bug for the development team",
+  "payload": {
+    "title": "TW-102: Cart quantity limits - Adding a product with quantity 11 is rejected with 422 fails (expected status 422, got 201)",
+    "evidence": "test 'Cart quantity limits - Adding a product with quantity 11 is rejected with 422' (AC2, negative): FAIL\n  step 1: POST /cart/items -> 201 (expected 422) status 201 != 422 | body {\"product_id\": 1, \"quantity\": 11}"
+  },
+  "created_at": 1798052351.558384
+}

@@ -1,0 +1,231 @@
+{
+  "cases_file": "data\\worker_cases.yaml",
+  "summary": {
+    "cases": 15,
+    "first_try": "13/15 (87%)",
+    "after_retry": "2/15 (13%)",
+    "skeleton": "0/15 (0%)",
+    "lint_clean": "15/15 (100%)",
+    "passes_clean": "7/15 (47%)",
+    "bugs_caught": "6/11 (55%)",
+    "bugs_caught_by_model_tests": "6/11 (55%)",
+    "by_category": {
+      "auth": {
+        "first_try": "3/3 (100%)",
+        "bugs_caught": "0/2 (0%)"
+      },
+      "boundary": {
+        "first_try": "2/3 (67%)",
+        "bugs_caught": "1/2 (50%)"
+      },
+      "happy_path": {
+        "first_try": "1/2 (50%)",
+        "bugs_caught": "1/1 (100%)"
+      },
+      "negative": {
+        "first_try": "4/4 (100%)",
+        "bugs_caught": "3/4 (75%)"
+      },
+      "regression": {
+        "first_try": "1/1 (100%)",
+        "bugs_caught": "1/1 (100%)"
+      },
+      "scenario": {
+        "first_try": "2/2 (100%)",
+        "bugs_caught": "0/1 (0%)"
+      }
+    },
+    "avg_llm_calls": 1.13,
+    "avg_tokens": 1170
+  },
+  "rows": [
+    {
+      "case": "WC-01",
+      "category": "happy_path",
+      "how": "first_try",
+      "rejections": 0,
+      "lint_blocking": 0,
+      "passes_clean": true,
+      "bug": "B6_DISCOUNT_APPLIED_TWICE",
+      "bug_caught": true,
+      "llm_calls": 1,
+      "tokens": 1166
+    },
+    {
+      "case": "WC-02",
+      "category": "negative",
+      "how": "first_try",
+      "rejections": 0,
+      "lint_blocking": 0,
+      "passes_clean": true,
+      "bug": "B1_EXPIRED_DISCOUNT_ACCEPTED",
+      "bug_caught": true,
+      "llm_calls": 1,
+      "tokens": 1139
+    },
+    {
+      "case": "WC-03",
+      "category": "boundary",
+      "how": "first_try",
+      "rejections": 0,
+      "lint_blocking": 0,
+      "passes_clean": false,
+      "bug": "B2_QUANTITY_LIMIT_MISSING",
+      "bug_caught": false,
+      "clean_failure": "test 'Adding 11 French presses to the cart is rejected' (AC1, boundary): FAIL\n  step 1: POST /cart/items -> 422 (expected 422) detail does not contain 'Quantity out of range or wrong type' | body {\"detail\": \"quantity must be between 1 and 10\"}",
+      "llm_calls": 1,
+      "tokens": 1052
+    },
+    {
+      "case": "WC-04",
+      "category": "boundary",
+      "how": "first_try",
+      "rejections": 0,
+      "lint_blocking": 0,
+      "passes_clean": false,
+      "bug": null,
+      "bug_caught": null,
+      "clean_failure": "test 'Adding exactly 10 Grinders to the cart succeeds' (AC1, boundary): FAIL\n  step 1: POST /cart/items -> 201 (expected 201) cannot save oid: field 'id' not in response | body {\"product_id\": 3, \"quantity\": 10}",
+      "llm_calls": 1,
+      "tokens": 1044
+    },
+    {
+      "case": "WC-05",
+      "category": "boundary",
+      "how": "after_retry",
+      "rejections": 1,
+      "lint_blocking": 0,
+      "passes_clean": true,
+      "bug": "B9_MAX_PRICE_EXCLUSIVE",
+      "bug_caught": true,
+      "llm_calls": 2,
+      "tokens": 1809
+    },
+    {
+      "case": "WC-06",
+      "category": "happy_path",
+      "how": "after_retry",
+      "rejections": 1,
+      "lint_blocking": 0,
+      "passes_clean": true,
+      "bug": null,
+      "bug_caught": null,
+      "llm_calls": 2,
+      "tokens": 1810
+    },
+    {
+      "case": "WC-07",
+      "category": "auth",
+      "how": "first_try",
+      "rejections": 0,
+      "lint_blocking": 0,
+      "passes_clean": false,
+      "bug": "B3_ORDER_VISIBLE_TO_OTHERS",
+      "bug_caught": false,
+      "clean_failure": "test 'Alice cannot read Bob's order 100' (AC1, auth): FAIL\n  step 1: GET /orders/100 -> 403 (expected 403) detail does not contain 'Caller does not own the order' | body {\"detail\": \"not allowed to view this order\"}",
+      "llm_calls": 1,
+      "tokens": 1009
+    },
+    {
+      "case": "WC-08",
+      "category": "auth",
+      "how": "first_try",
+      "rejections": 0,
+      "lint_blocking": 0,
+      "passes_clean": false,
+      "bug": "B7_CUSTOMER_CAN_CREATE_PRODUCT",
+      "bug_caught": false,
+      "clean_failure": "test 'Customer cannot add a product' (AC1, auth): FAIL\n  step 1: POST /products -> 403 (expected 403) detail does not contain 'Caller is not an admin' | body {\"detail\": \"admin role required\"}",
+      "llm_calls": 1,
+      "tokens": 1111
+    },
+    {
+      "case": "WC-09",
+      "category": "auth",
+      "how": "first_try",
+      "rejections": 0,
+      "lint_blocking": 0,
+      "passes_clean": false,
+      "bug": null,
+      "bug_caught": null,
+      "clean_failure": "test 'Anonymous product creation' (AC1, auth): FAIL\n  step 1: POST /products -> 401 (expected 401) detail does not contain 'Not logged in' | body {\"detail\": \"authentication required\"}",
+      "llm_calls": 1,
+      "tokens": 1110
+    },
+    {
+      "case": "WC-10",
+      "category": "negative",
+      "how": "first_try",
+      "rejections": 0,
+      "lint_blocking": 0,
+      "passes_clean": true,
+      "bug": "B8_UNKNOWN_PRODUCT_200",
+      "bug_caught": true,
+      "llm_calls": 1,
+      "tokens": 876
+    },
+    {
+      "case": "WC-11",
+      "category": "regression",
+      "how": "first_try",
+      "rejections": 0,
+      "lint_blocking": 0,
+      "passes_clean": true,
+      "bug": "B5_EMPTY_CART_500",
+      "bug_caught": true,
+      "llm_calls": 1,
+      "tokens": 1108
+    },
+    {
+      "case": "WC-12",
+      "category": "negative",
+      "how": "first_try",
+      "rejections": 0,
+      "lint_blocking": 0,
+      "passes_clean": true,
+      "bug": "B10_BAD_LOGIN_400",
+      "bug_caught": true,
+      "llm_calls": 1,
+      "tokens": 937
+    },
+    {
+      "case": "WC-13",
+      "category": "negative",
+      "how": "first_try",
+      "rejections": 0,
+      "lint_blocking": 0,
+      "passes_clean": false,
+      "bug": "B4_CANCEL_SHIPPED_ALLOWED",
+      "bug_caught": false,
+      "clean_failure": "test 'Shipped orders stay shipped' (AC1, negative): FAIL\n  step 1: POST /orders/100/cancel -> 409 (expected 409) detail does not contain 'Order already shipped or cancelled' | body {\"detail\": \"shipped orders cannot be cancelled\"}",
+      "llm_calls": 1,
+      "tokens": 1017
+    },
+    {
+      "case": "WC-14",
+      "category": "scenario",
+      "how": "first_try",
+      "rejections": 0,
+      "lint_blocking": 0,
+      "passes_clean": false,
+      "bug": "B11_CANCELLED_LISTED_AS_ACTIVE",
+      "bug_caught": false,
+      "clean_failure": "test 'Cancelled order not in active list' (AC1, scenario): FAIL\n  step 1: POST /cart/items -> 201 (expected 201) cannot save cid: field 'id' not in response | body {\"product_id\": 1, \"quantity\": 2}\n  step 2: POST /orders -> 201 (expected 201) ok | body {\"id\": 101, \"items\": [{\"product_id\": 1, \"quantit",
+      "llm_calls": 1,
+      "tokens": 1146
+    },
+    {
+      "case": "WC-15",
+      "category": "scenario",
+      "how": "first_try",
+      "rejections": 0,
+      "lint_blocking": 0,
+      "passes_clean": false,
+      "bug": null,
+      "bug_caught": null,
+      "clean_failure": "test 'Order total with 2 Coffee beans and 1 French press' (AC1, scenario): FAIL\n  step 1: POST /cart/items -> 201 (expected 201) cannot save cid: field 'id' not in response | body {\"product_id\": 1, \"quantity\": 2}\n  step 2: POST /cart/items -> 201 (expected 201) cannot save cid2: field 'id' not in re",
+      "llm_calls": 1,
+      "tokens": 1218
+    }
+  ]
+}

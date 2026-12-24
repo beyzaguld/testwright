@@ -1,0 +1,12 @@
+{
+  "id": "TW-102-create_bug_ticket-1ec1d3",
+  "action": "create_bug_ticket",
+  "ticket": "TW-102",
+  "status": "AWAITING_APPROVAL",
+  "reason": "files a bug for the development team",
+  "payload": {
+    "title": "TW-102: orders_cancel.yaml :: customer cancels own placed order :: POST /cart/items -> 201 fails (expected status 422, got 201)",
+    "evidence": "test 'orders_cancel.yaml :: customer cancels own placed order :: POST /cart/items -> 201' (AC2, negative): FAIL\n  step 1: POST /cart/items -> 201 (expected 422) status 201 != 422 | body {\"product_id\": 1, \"quantity\": 11}"
+  },
+  "created_at": 1798082683.3164618
+}

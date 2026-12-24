@@ -1,0 +1,55 @@
+{
+  "ticket": "WC-01",
+  "metrics": {
+    "llm_calls": 2,
+    "tool_calls": 1,
+    "redundant_tool_calls": 0,
+    "tokens": 2360,
+    "latency_s": 5.2,
+    "breaker_trips": 0,
+    "failed_llm_parses": 0
+  },
+  "breaker_trips": [],
+  "events": [
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process method=POST,path=/orders"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_happy_path",
+      "ok": true,
+      "tokens_in": 1001,
+      "tokens_out": 115,
+      "latency_s": 2.12,
+      "detail": "openai:qwen2.5-3b"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "use the values from the criterion: ['1', '30']"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_happy_path",
+      "ok": true,
+      "tokens_in": 1028,
+      "tokens_out": 216,
+      "latency_s": 3.0,
+      "detail": "openai:qwen2.5-3b"
+    }
+  ]
+}

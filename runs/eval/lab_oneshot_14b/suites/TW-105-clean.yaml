@@ -1,0 +1,12 @@
+ticket: TW-105
+tests:
+- name: Order placement with empty cart returns 400
+  criterion: AC1
+  category: regression
+  steps:
+  - as: alice
+    method: POST
+    path: /orders
+    expect:
+      status: 400
+      detail_contains: cart is empty

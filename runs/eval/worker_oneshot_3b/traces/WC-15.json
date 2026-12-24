@@ -1,0 +1,55 @@
+{
+  "ticket": "WC-15",
+  "metrics": {
+    "llm_calls": 2,
+    "tool_calls": 1,
+    "redundant_tool_calls": 0,
+    "tokens": 2467,
+    "latency_s": 7.0,
+    "breaker_trips": 0,
+    "failed_llm_parses": 0
+  },
+  "breaker_trips": [],
+  "events": [
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process method=POST,path=/orders"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_scenario",
+      "ok": true,
+      "tokens_in": 985,
+      "tokens_out": 280,
+      "latency_s": 4.26,
+      "detail": "openai:qwen2.5-3b"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "the last step must call POST /orders (the endpoint of this case)"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_scenario",
+      "ok": true,
+      "tokens_in": 1013,
+      "tokens_out": 189,
+      "latency_s": 2.73,
+      "detail": "openai:qwen2.5-3b"
+    }
+  ]
+}

@@ -1,0 +1,415 @@
+{
+  "ticket": "TW-110",
+  "metrics": {
+    "llm_calls": 9,
+    "tool_calls": 9,
+    "redundant_tool_calls": 1,
+    "tokens": 15340,
+    "latency_s": 94.6,
+    "breaker_trips": 0,
+    "failed_llm_parses": 0
+  },
+  "breaker_trips": [],
+  "events": [
+    {
+      "node": "gate",
+      "kind": "gate",
+      "name": "acceptance_criteria_present",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "2 criteria"
+    },
+    {
+      "node": "router",
+      "kind": "llm",
+      "name": "classify_ticket",
+      "ok": true,
+      "tokens_in": 552,
+      "tokens_out": 28,
+      "latency_s": 2.45,
+      "detail": "openai:qwen2.5-14b"
+    },
+    {
+      "node": "router",
+      "kind": "route",
+      "name": "change_existing",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "conf=0.95 tier=M existing behaviour changes with updated tests"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "search_spec",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process query=Wrong password now returns 401"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "recall_lessons",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process query=Wrong password now returns 401"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "search_tests",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process query=Wrong password now returns 401"
+    },
+    {
+      "node": "planner",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1392,
+      "tokens_out": 209,
+      "latency_s": 12.58,
+      "detail": "openai tool_calls=['get_endpoint', 'submit_plan']"
+    },
+    {
+      "node": "planner",
+      "kind": "tool",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process method=POST,path=/auth/login"
+    },
+    {
+      "node": "planner",
+      "kind": "gate",
+      "name": "plan_validation",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": " | sent: {\"plan\": [{\"id\": \"C1\", \"criterion\": \"AC1\", \"category\": \"negative\", \"endpoint\": \"POST /auth/login\", \"goal\": \"Logging in a"
+    },
+    {
+      "node": "planner",
+      "kind": "gate",
+      "name": "plan_ready",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "2 cases"
+    },
+    {
+      "node": "worker",
+      "kind": "cache",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "cache hit method=POST,path=/auth/login"
+    },
+    {
+      "node": "worker",
+      "kind": "cache",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "cache hit method=POST,path=/auth/login"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1252,
+      "tokens_out": 109,
+      "latency_s": 7.7,
+      "detail": "openai tool_calls=['run_test']"
+    },
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "run_tests",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.016,
+      "detail": "in-process bugs=['B10_BAD_LOGIN_400']"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "draft",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "[{\"as\": \"alice\", \"method\": \"POST\", \"path\": \"/auth/login\", \"json\": {\"username\": \"alice\", \"password\": \"wrong-pass\"}, \"expect\": {\"status\": 401, \"detail_contains\": \"invalid credentials\"}}]"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1267,
+      "tokens_out": 200,
+      "latency_s": 18.5,
+      "detail": "openai tool_calls=['run_test']"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "the last step must expect status 200 as the criterion says"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "draft",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "[{\"as\": \"alice\", \"method\": \"POST\", \"path\": \"/auth/login\", \"json\": {\"username\": \"alice\", \"password\": \"wrong-pass\"}, \"expect\": {\"status\": 401, \"json\": {\"detail\": \"invalid credentials\"}}}]"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1478,
+      "tokens_out": 178,
+      "latency_s": 21.14,
+      "detail": "openai tool_calls=['submit_test']"
+    },
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "run_tests",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.016,
+      "detail": "in-process bugs=['B10_BAD_LOGIN_400']"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "react_result",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "C1: fails on a stated value"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1507,
+      "tokens_out": 198,
+      "latency_s": 21.77,
+      "detail": "openai tool_calls=['run_test']"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "the last step must expect status 200 as the criterion says"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "draft",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "[{\"as\": \"alice\", \"method\": \"POST\", \"path\": \"/auth/login\", \"json\": {\"username\": \"alice\", \"password\": \"wrong-pass\"}, \"expect\": {\"status\": 401, \"detail_contains\": \"invalid credentials\"}}]"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1745,
+      "tokens_out": 264,
+      "latency_s": 12.15,
+      "detail": "openai tool_calls=['run_test']"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "the last step must expect status 200 as the criterion says"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "draft",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "[{\"as\": \"alice\", \"method\": \"POST\", \"path\": \"/auth/login\", \"json\": {\"username\": \"alice\", \"password\": \"wrong-pass\"}, \"expect\": {\"status\": 401, \"detail_contains\": \"invalid credentials\"}}]"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 2049,
+      "tokens_out": 273,
+      "latency_s": 13.29,
+      "detail": "openai tool_calls=['run_test']"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "the last step must expect status 200 as the criterion says"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "draft",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "[{\"as\": \"alice\", \"method\": \"POST\", \"path\": \"/auth/login\", \"json\": {\"username\": \"alice\", \"password\": \"wrong-pass\"}, \"expect\": {\"status\": 401, \"detail_contains\": \"invalid credentials\"}}]"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 2358,
+      "tokens_out": 281,
+      "latency_s": 13.81,
+      "detail": "openai tool_calls=['run_test']"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "the last step must expect status 200 as the criterion says"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "draft",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "[{\"as\": \"alice\", \"method\": \"POST\", \"path\": \"/auth/login\", \"json\": {\"username\": \"alice\", \"password\": \"wrong-pass\"}, \"expect\": {\"status\": 401, \"detail_contains\": \"invalid credentials\"}}]"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "skeleton_fallback",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "C2"
+    },
+    {
+      "node": "lint",
+      "kind": "gate",
+      "name": "test_file_linter",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "0 blocking, 0 need approval"
+    },
+    {
+      "node": "run",
+      "kind": "tool",
+      "name": "sandbox_run",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "1/2 pass on build ['B10_BAD_LOGIN_400']"
+    },
+    {
+      "node": "critic",
+      "kind": "gate",
+      "name": "verdicts",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "{\"pass\": 1, \"test_bug\": 0, \"product_bug\": 1}"
+    },
+    {
+      "node": "outcome",
+      "kind": "tool",
+      "name": "open_pull_request",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process ticket=TW-110,summary=Tests for TW-110 (change_exist"
+    },
+    {
+      "node": "outcome",
+      "kind": "tool",
+      "name": "create_bug_ticket",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process ticket=TW-110,title=TW-110: auth_login.yaml :: log,evidence=test 'auth_login.yaml :: login"
+    },
+    {
+      "node": "outcome",
+      "kind": "outcome",
+      "name": "bug_reported",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "2 items awaiting approval"
+    }
+  ]
+}

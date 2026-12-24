@@ -1,0 +1,13 @@
+name: Anonymous product creation
+criterion: AC1
+category: auth
+steps:
+- as: anonymous
+  method: POST
+  path: /products
+  json:
+    name: Test Product
+    price: 10.0
+    stock: 5
+  expect:
+    status: 401

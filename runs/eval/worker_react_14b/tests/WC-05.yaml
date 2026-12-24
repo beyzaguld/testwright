@@ -1,0 +1,12 @@
+name: Price filter includes the limit
+criterion: AC1
+category: boundary
+steps:
+- method: GET
+  path: /products
+  query:
+    max_price: 80
+  expect:
+    status: 200
+    items_contain:
+      name: Grinder

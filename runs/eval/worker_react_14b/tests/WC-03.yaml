@@ -1,0 +1,13 @@
+name: Upper limit for a cart line
+criterion: AC1
+category: boundary
+steps:
+- as: alice
+  method: POST
+  path: /cart/items
+  json:
+    product_id: 2
+    quantity: 11
+  expect:
+    status: 422
+    detail_contains: quantity must be between 1 and 10

@@ -1,0 +1,84 @@
+ticket: TW-101
+tests:
+- name: 'Ticket TW-101: Discount codes at checkout'
+  criterion: AC1
+  category: happy_path
+  steps:
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 2
+    expect:
+      status: 201
+  - as: alice
+    method: POST
+    path: /orders
+    json:
+      discount_code: WELCOME10
+    expect:
+      status: 201
+      json:
+        total: 22.5
+- name: 'Ticket TW-101: Discount codes at checkout (2)'
+  criterion: AC1
+  category: happy_path
+  steps:
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 2
+    expect:
+      status: 201
+  - method: POST
+    path: /orders
+    expect:
+      status: 201
+      json:
+        total: 22.5
+    as: alice
+    json:
+      discount_code: WELCOME10
+- name: Discount code OLD20 rejected with 400 and message containing 'expired'
+  criterion: AC2
+  category: negative
+  steps:
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 2
+    expect:
+      status: 201
+  - as: alice
+    method: POST
+    path: /orders
+    json:
+      discount_code: OLD20
+    expect:
+      status: 400
+      detail_contains: expired
+- name: Discount code unknown is rejected with 404
+  criterion: AC3
+  category: negative
+  steps:
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 2
+    expect:
+      status: 201
+  - as: alice
+    method: POST
+    path: /orders
+    json:
+      discount_code: C4
+    expect:
+      status: 404
+      detail_contains: Discount code not found

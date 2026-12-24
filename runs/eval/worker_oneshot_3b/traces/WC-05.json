@@ -1,0 +1,75 @@
+{
+  "ticket": "WC-05",
+  "metrics": {
+    "llm_calls": 2,
+    "tool_calls": 1,
+    "redundant_tool_calls": 0,
+    "tokens": 1819,
+    "latency_s": 3.4,
+    "breaker_trips": 0,
+    "failed_llm_parses": 0
+  },
+  "breaker_trips": [],
+  "events": [
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process method=GET,path=/products"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_boundary",
+      "ok": true,
+      "tokens_in": 778,
+      "tokens_out": 119,
+      "latency_s": 1.84,
+      "detail": "openai:qwen2.5-3b"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "assert the outcome the criterion states in the last step: {\"items_contain\": {\"name\": \"Grinder\"}}"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "write_boundary",
+      "ok": true,
+      "tokens_in": 815,
+      "tokens_out": 107,
+      "latency_s": 1.55,
+      "detail": "openai:qwen2.5-3b"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "assert the outcome the criterion states in the last step: {\"items_contain\": {\"name\": \"Grinder\"}}"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "skeleton_fallback",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "C1"
+    }
+  ]
+}

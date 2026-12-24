@@ -1,0 +1,8 @@
+name: 'AC1: unknown id is 404'
+criterion: AC1
+category: negative
+steps:
+- method: GET
+  path: /products/555
+  expect:
+    status: 404

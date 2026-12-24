@@ -1,0 +1,13 @@
+name: Logging in with wrong password returns 401
+criterion: AC1
+category: negative
+steps:
+- as: bob
+  method: POST
+  path: /auth/login
+  json:
+    username: bob
+    password: nope
+  expect:
+    status: 401
+    detail_contains: invalid credentials

@@ -1,0 +1,115 @@
+{
+  "ticket": "WC-14",
+  "metrics": {
+    "llm_calls": 3,
+    "tool_calls": 3,
+    "redundant_tool_calls": 1,
+    "tokens": 5793,
+    "latency_s": 33.8,
+    "breaker_trips": 0,
+    "failed_llm_parses": 0
+  },
+  "breaker_trips": [],
+  "events": [
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process method=GET,path=/orders"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1283,
+      "tokens_out": 219,
+      "latency_s": 11.67,
+      "detail": "openai tool_calls=['Cancelled order is not in active list']"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "assert the outcome the criterion states in the last step: {\"items_not_contain\": {\"id\": \"${oid}\"}}"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "draft",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "[{\"as\": \"bob\", \"method\": \"GET\", \"path\": \"/orders\", \"query\": {\"status\": \"active\"}, \"expect\": {\"status\": 200, \"json\": {\"items\": [{\"id\": \"${oid}\"}]}}}]"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1597,
+      "tokens_out": 225,
+      "latency_s": 10.48,
+      "detail": "openai tool_calls=['Cancelled order is not in active list']"
+    },
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "run_tests",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.031,
+      "detail": "in-process bugs=[]"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "draft",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "[{\"as\": \"bob\", \"method\": \"GET\", \"path\": \"/orders\", \"query\": {\"status\": \"active\"}, \"expect\": {\"status\": 200, \"json\": {\"items\": []}, \"items_not_contain\": {\"id\": \"${oid}\"}}}]"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 2247,
+      "tokens_out": 222,
+      "latency_s": 11.47,
+      "detail": "openai tool_calls=['run_test']"
+    },
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "run_tests",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.031,
+      "detail": "in-process bugs=[]"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "react_result",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "C1: passes"
+    }
+  ]
+}

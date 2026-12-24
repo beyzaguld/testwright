@@ -1,0 +1,27 @@
+name: 'Ticket WC-01: Percentage discounts at checkout'
+criterion: AC1
+category: happy_path
+steps:
+- as: alice
+  method: POST
+  path: /cart/items
+  json:
+    product_id: 1
+    quantity: 2
+  expect:
+    status: 201
+  save:
+    cid: id
+- as: alice
+  method: POST
+  path: /orders
+  json:
+    discount_code: WELCOME10
+  expect:
+    status: 201
+    json:
+      total:
+        $eq: 27.0
+    detail_contains: Percentage discount applied
+  save:
+    oid: id

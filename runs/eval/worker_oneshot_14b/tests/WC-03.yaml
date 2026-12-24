@@ -1,0 +1,13 @@
+name: Adding 11 French presses to the cart is rejected
+criterion: AC1
+category: boundary
+steps:
+- as: alice
+  method: POST
+  path: /cart/items
+  json:
+    product_id: 2
+    quantity: 11
+  expect:
+    status: 422
+    detail_contains: Quantity out of range or wrong type

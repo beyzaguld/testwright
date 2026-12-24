@@ -1,0 +1,12 @@
+name: 'AC1: price equal to max_price is included'
+criterion: AC1
+category: boundary
+steps:
+- method: GET
+  path: /products
+  expect:
+    status: 200
+    items_contain:
+      name: Grinder
+  query:
+    max_price: 80

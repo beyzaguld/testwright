@@ -1,0 +1,10 @@
+name: Bob placing an order with an empty cart
+criterion: AC1
+category: regression
+steps:
+- as: bob
+  method: POST
+  path: /orders
+  expect:
+    status: 400
+    detail_contains: cart is empty

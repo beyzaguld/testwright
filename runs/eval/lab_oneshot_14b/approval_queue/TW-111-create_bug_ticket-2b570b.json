@@ -1,0 +1,12 @@
+{
+  "id": "TW-111-create_bug_ticket-2b570b",
+  "action": "create_bug_ticket",
+  "ticket": "TW-111",
+  "status": "AWAITING_APPROVAL",
+  "reason": "files a bug for the development team",
+  "payload": {
+    "title": "TW-111: orders_cancel.yaml :: customer cancels own placed order fails (items {'id': '${oid}'})",
+    "evidence": "test 'orders_cancel.yaml :: customer cancels own placed order' (AC1, scenario): FAIL\n  step 1: POST /cart/items -> 201 (expected 201) ok | body {\"product_id\": 1, \"quantity\": 2}\n  step 2: POST /orders -> 201 (expected 201) ok | body {\"id\": 101, \"items\": [{\"product_id\": 1, \"quantity\": 2}], \"total\": 25.0, \"status\": \"placed\", \"discount_code\": null}\n  step 3: POST /orders/101/cancel -> 200 (expected 200) ok | body {\"id\": 101, \"items\": [{\"product_id\": 1, \"quantity\": 2}], \"total\": 25.0, \"status\": \"cancelled\", \"discount_code\": null}\n  step 4: GET /orders -> 200 (expected 200) items unexpectedly contain {'id': '${oid}'} | body {\"items\": [{\"id\": 101, \"items\": [{\"product_id\": 1, \"quantity\": 2}], \"total\": 25.0, \"status\": \"cancelled\", \"discount_code\": null}]}"
+  },
+  "created_at": 1798084353.3390558
+}

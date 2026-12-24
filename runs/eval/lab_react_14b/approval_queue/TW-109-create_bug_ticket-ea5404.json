@@ -1,0 +1,12 @@
+{
+  "id": "TW-109-create_bug_ticket-ea5404",
+  "action": "create_bug_ticket",
+  "ticket": "TW-109",
+  "status": "AWAITING_APPROVAL",
+  "reason": "files a bug for the development team",
+  "payload": {
+    "title": "TW-109: Filter products by maximum price fails (items {'name': 'French press'})",
+    "evidence": "test 'Filter products by maximum price' (AC1, happy_path): FAIL\n  step 1: GET /products -> 200 (expected 200) items do not contain {'name': 'French press'} | body {\"items\": [{\"id\": 1, \"name\": \"Coffee beans\", \"price\": 12.5, \"stock\": 100}]}"
+  },
+  "created_at": 1798083066.1899412
+}

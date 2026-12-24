@@ -1,0 +1,41 @@
+ticket: TW-102
+tests:
+- name: Cart quantity limits
+  criterion: AC1
+  category: happy_path
+  steps:
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 10
+    expect:
+      status: 201
+- name: 'orders_cancel.yaml :: customer cancels own placed order :: POST /cart/items
+    -> 201'
+  criterion: AC2
+  category: negative
+  steps:
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 11
+    expect:
+      status: 422
+      detail_contains: quantity must be between 1 and 10
+- name: Adding a product with quantity 0 is rejected with 422
+  criterion: AC3
+  category: negative
+  steps:
+  - as: alice
+    method: POST
+    path: /cart/items
+    json:
+      product_id: 1
+      quantity: 0
+    expect:
+      status: 422
+      detail_contains: quantity must be between 1 and 10

@@ -1,0 +1,115 @@
+{
+  "ticket": "WC-05",
+  "metrics": {
+    "llm_calls": 3,
+    "tool_calls": 3,
+    "redundant_tool_calls": 1,
+    "tokens": 4682,
+    "latency_s": 16.4,
+    "breaker_trips": 0,
+    "failed_llm_parses": 0
+  },
+  "breaker_trips": [],
+  "events": [
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process method=GET,path=/products"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1135,
+      "tokens_out": 110,
+      "latency_s": 5.36,
+      "detail": "openai tool_calls=['run_test']"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "assert the outcome the criterion states in the last step: {\"items_contain\": {\"name\": \"Grinder\"}}"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "draft",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "[{\"method\": \"GET\", \"path\": \"/products\", \"query\": {\"max_price\": 80}, \"expect\": {\"status\": 200, \"json\": {\"items\": [{\"id\": 3, \"name\": \"Grinder\", \"price\": 80.0}]}}}]"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1352,
+      "tokens_out": 122,
+      "latency_s": 5.5,
+      "detail": "openai tool_calls=['run_test']"
+    },
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "run_tests",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.016,
+      "detail": "in-process bugs=[]"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "draft",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "[{\"method\": \"GET\", \"path\": \"/products\", \"query\": {\"max_price\": 80}, \"expect\": {\"status\": 200, \"json\": {\"items\": [{\"id\": 3, \"name\": \"Grinder\", \"price\": 80.0}]}, \"items_contain\": {\"name\": \"Grinder\"}}}]"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1866,
+      "tokens_out": 97,
+      "latency_s": 5.44,
+      "detail": "openai tool_calls=['run_test']"
+    },
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "run_tests",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.016,
+      "detail": "in-process bugs=[]"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "react_result",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "C1: passes"
+    }
+  ]
+}

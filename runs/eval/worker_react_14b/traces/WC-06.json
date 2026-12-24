@@ -1,0 +1,115 @@
+{
+  "ticket": "WC-06",
+  "metrics": {
+    "llm_calls": 3,
+    "tool_calls": 3,
+    "redundant_tool_calls": 1,
+    "tokens": 4743,
+    "latency_s": 19.6,
+    "breaker_trips": 0,
+    "failed_llm_parses": 0
+  },
+  "breaker_trips": [],
+  "events": [
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "get_endpoint",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "in-process method=GET,path=/products"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1129,
+      "tokens_out": 137,
+      "latency_s": 7.4,
+      "detail": "openai tool_calls=['run_test']"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "worker_output_check",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "assert the outcome the criterion states in the last step: {\"items_not_contain\": {\"name\": \"French press\"}}"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "draft",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "[{\"as\": \"anonymous\", \"method\": \"GET\", \"path\": \"/products\", \"query\": {\"max_price\": 20}, \"expect\": {\"status\": 200, \"json\": {\"items\": [{\"id\": 1, \"name\": \"Coffee beans\", \"price\": 12.5}, {\"id\": 3, \"name\": \"Grinder\", \"price\": 80.0}]}}}]"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1397,
+      "tokens_out": 150,
+      "latency_s": 6.77,
+      "detail": "openai tool_calls=['run_test']"
+    },
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "run_tests",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.016,
+      "detail": "in-process bugs=[]"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "draft",
+      "ok": false,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "[{\"as\": \"anonymous\", \"method\": \"GET\", \"path\": \"/products\", \"query\": {\"max_price\": 20}, \"expect\": {\"status\": 200, \"json\": {\"items\": [{\"id\": 1, \"name\": \"Coffee beans\", \"price\": 12.5}, {\"id\": 3, \"name\": \"Grinder\", \"price\": 80.0}]}, \"items_not_contain\": {\"name\": \"French press\"}}}]"
+    },
+    {
+      "node": "worker",
+      "kind": "llm",
+      "name": "react_step",
+      "ok": true,
+      "tokens_in": 1827,
+      "tokens_out": 103,
+      "latency_s": 5.31,
+      "detail": "openai tool_calls=['run_test']"
+    },
+    {
+      "node": "worker",
+      "kind": "tool",
+      "name": "run_tests",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.016,
+      "detail": "in-process bugs=[]"
+    },
+    {
+      "node": "worker",
+      "kind": "gate",
+      "name": "react_result",
+      "ok": true,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "latency_s": 0.0,
+      "detail": "C1: passes"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+name: 'Ticket WC-12: Wrong password for bob'
+criterion: AC1
+category: negative
+steps:
+- as: bob
+  method: POST
+  path: /auth/login
+  json:
+    username: bob
+    password: nope
+  expect:
+    status: 401
+    detail_contains: invalid credentials

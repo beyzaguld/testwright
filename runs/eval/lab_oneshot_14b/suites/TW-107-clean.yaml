@@ -1,0 +1,12 @@
+ticket: TW-107
+tests:
+- name: GET /products/999 returns 404
+  criterion: AC1
+  category: regression
+  steps:
+  - as: anonymous
+    method: GET
+    path: /products/999
+    expect:
+      status: 404
+      detail_contains: product not found
