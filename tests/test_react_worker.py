@@ -68,3 +68,25 @@ def test_setup_step_failure_is_the_tests_own_mistake():
     text = ("test 'x' (AC1, auth): FAIL\n  step 1: POST /cart/items -> 201 (expected 201) cannot save cid: field 'id' "
             "not in response | body {}\n  step 2: GET /orders -> 200 (expected 403) status 200 != 403 | body {}")
     assert unstated_failures(text, "gets 403") == ["step 1: cannot save cid: field 'id' not in response"]
+
+
+def test_value_cannot_be_copied_from_a_wrong_api(tmp_path):
+    good = CASES["WC-01"]["eval"]["reference"]
+    key, value = next(iter(good["steps"][-1]["expect"]["json"].items()))
+    copied = _with(good, json={key: value - 2.25})
+    dropped = json.loads(json.dumps(good))
+    dropped["steps"][-1]["expect"].pop("json")
+    test, ev = _run(tmp_path, "WC-01", [("run_test", good), ("run_test", copied), ("run_test", dropped),
+                                        ("submit_test", good)], bugs=["B6_DISCOUNT_APPLIED_TWICE"])
+    assert test["steps"][-1]["expect"]["json"][key] == value
+    assert sum(e.name == "assertion_guard" for e in ev) + sum(e.name == "worker_output_check" for e in ev) >= 2
+    assert [e.detail for e in ev if e.name == "react_result"] == ["C1: fails on a stated value"]
+
+
+def test_test_written_as_the_tool_call_is_accepted(tmp_path):
+    good = CASES["WC-08"]["eval"]["reference"]
+    rt, nodes = runtime_and_nodes(ScriptedBackend(lambda s, u: "<tool_call>" + json.dumps(good) + "</tool_call>"),
+                                  "WC-08", tmp_path, Config(worker_mode="react"))
+    item = CASES["WC-08"]
+    nodes["worker"]({"case": dict(item["case"]), "ticket": item["ticket"], "route": "new_feature"})
+    assert [e.detail for e in rt.trace.events if e.name == "react_result"] == ["C1: passes"]

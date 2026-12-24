@@ -67,7 +67,7 @@ def parse_tool_calls(text: str) -> tuple[str, list[dict]]:
     for i, m in enumerate(_TOOL_CALL.finditer(text)):
         data = extract_json(m.group(1))
         if isinstance(data, dict) and "name" in data:
-            args = data.get("arguments", {})
+            args = data.get("arguments", {k: v for k, v in data.items() if k != "name"})
             if isinstance(args, str):
                 args = extract_json(args) or {}
             calls.append({"id": f"call_{i}", "name": data["name"], "arguments": args if isinstance(args, dict) else {}})

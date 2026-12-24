@@ -90,7 +90,8 @@ WORKER_REACT = """
 Work in a loop with the tools, not with a plain reply:
 1. Call run_test with a complete draft. You get back what every step really returned.
 2. If the draft was wrong, correct it and call run_test again.
-The values in the criterion are the requirement: never change them to match the API. Everything else (messages,
+The values in the criterion are the requirement, also a value you calculate from it (a total after a discount):
+never change them to match the API. Everything else (messages,
 fields to save, setup steps) must match what the API really returned. If you do not know a message, leave it out.
 """
 

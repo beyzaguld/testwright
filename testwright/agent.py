@@ -401,6 +401,25 @@ def alignment_problems(test: dict, case: dict | None, criterion_text: str) -> li
     return problems
 
 
+VALUE_MISMATCH = re.compile(r"([\w.]+): expected (.+), got (.+)")
+
+
+def adopted_values(test: dict, contested: dict) -> list[str]:
+    """Values the worker expected, the API contradicted, and the new draft changed or dropped.
+
+    Taking over what the API returned would make a wrong API look right (a doubly applied discount, for example).
+    """
+    last = ((test.get("steps") or [{}])[-1].get("expect") or {}).get("json") or {}
+    out = []
+    for name, value in contested.items():
+        cur: Any = last
+        for part in name.split("."):
+            cur = cur.get(part) if isinstance(cur, dict) else None
+        if str(cur) != str(value):
+            out.append(f"keep {name} = {value}")
+    return out
+
+
 def unstated_failures(run_text: str, criterion_text: str) -> list[str]:
     """Failures in a sandbox report that the criterion does not state, so the test is wrong, not the product.
 
@@ -423,7 +442,8 @@ def unstated_failures(run_text: str, criterion_text: str) -> list[str]:
                 (status and int(status.group(1)) in statuses_in(criterion_text))
                 or (detail and detail.group(1).lower() in crit)
                 or (f.startswith("items ") and ({"items_contain", "items_not_contain"} & set(stated)))
-                or (field_name and field_name.group(1).split(".")[0] in (stated.get("json") or {})))
+                or (field_name and field_name.group(1).split(".")[0] in (stated.get("json") or {}))
+                or VALUE_MISMATCH.fullmatch(f))
             if not ok:
                 out.append(f"step {num}: {f}")
     return out
@@ -779,6 +799,7 @@ def build_graph(rt: Runtime, nodes: dict | None = None):
         messages = [{"role": "system", "content": system + P.WORKER_REACT},
                     {"role": "user", "content": user + "\n\nCall run_test with your first draft."}]
         best, how = None, "turn limit"
+        contested: dict = {}  # last-step values the API contradicted: the critic judges these, not the worker
         for _turn in range(cfg.worker_max_turns):
             text, calls = llm.chat("worker", "react_step", messages, WORKER_REACT_TOOLS, 700)
             if not calls:  # a bare JSON test counts as a draft
@@ -787,6 +808,10 @@ def build_graph(rt: Runtime, nodes: dict | None = None):
             call = calls[0]
             messages.append({"role": "assistant", "content": text[:300], "tool_calls": [call]})
             args = call["arguments"] if isinstance(call["arguments"], dict) else {}
+            if call["name"] not in ("run_test", "submit_test") and "steps" in args:
+                # the model wrote the test itself as the tool call: {"name": "<test name>", "steps": [...]}
+                args = {"test": {"name": call["name"], **args}}
+                call["name"], call["arguments"] = "run_test", args
             raw = args.get("test", args)
             test = normalize_test(extract_json(raw) if isinstance(raw, str) else raw, case)
             problems = ((validate_test(test) + alignment_problems(test, case, crit_text)) if test
@@ -796,6 +821,15 @@ def build_graph(rt: Runtime, nodes: dict | None = None):
             elif problems:
                 rt.trace.add(Event("worker", "gate", "worker_output_check", ok=False, detail="; ".join(problems)[:200]))
                 obs = "NOT RUN, the draft was rejected: " + "; ".join(problems)[:500]
+                miss = missing_outcomes(test, crit_text) if test and test.get("steps") else {}
+                if miss:
+                    expect = {**(test["steps"][-1].get("expect") or {}), **miss}
+                    obs += '\nThe last step needs exactly this: "expect": ' + json.dumps(expect)
+            elif adopted_values(test, contested):
+                keep = "; ".join(adopted_values(test, contested))
+                rt.trace.add(Event("worker", "gate", "assertion_guard", ok=False, detail=f"{case['id']}: {keep}"))
+                obs = (f"NOT RUN: {keep}. You expected this and the API returned something else, so it may be a bug. "
+                       "Do not copy the API's value. Call submit_test with your value.")
             else:
                 suite = yaml.safe_dump({"ticket": "DRAFT", "tests": [test]}, sort_keys=False)
                 run_text = rt.tools.call("worker", "run_tests", {"suite_yaml": suite, "bugs": sorted(build_bugs)})
@@ -804,6 +838,11 @@ def build_graph(rt: Runtime, nodes: dict | None = None):
                     how = "passes"
                     break
                 wrong = unstated_failures(run_text, crit_text)
+                last_line = [ln for ln in run_text.split("\n") if ln.startswith("  step ")][-1:]
+                for f in (last_line[0].split(" | body ")[0].split(") ", 1)[-1].split("; ") if last_line else []):
+                    m = VALUE_MISMATCH.fullmatch(f)
+                    if m and m.group(3) != "None":
+                        contested.setdefault(m.group(1), m.group(2).strip("'"))
                 if call["name"] == "submit_test" and not wrong:
                     how = "fails on a stated value"
                     break
@@ -811,6 +850,8 @@ def build_graph(rt: Runtime, nodes: dict | None = None):
                     "Fix the test: the criterion does not state these: " + "; ".join(wrong)[:400] if wrong else
                     "The API does not return what the criterion states. Check the caller, the data and the setup steps. "
                     "If they are right, call submit_test with the same test; do not change the stated value.")
+            rt.trace.add(Event("worker", "gate", "draft", ok=False, detail=json.dumps(
+                (test or {}).get("steps", [])[-1:])[:300]))
             messages.append({"role": "tool", "tool_call_id": call["id"], "name": call["name"], "content": obs})
         if best:
             rt.trace.add(Event("worker", "gate", "react_result", ok=how != "turn limit", detail=f"{case['id']}: {how}"))
